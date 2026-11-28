@@ -57,8 +57,8 @@ files and conflicting file/directory paths are errors.
 Current examples:
 
 - The dwl Home Manager module in `spreadless` renders a complete `config.h` from
-  `wayland.windowManager.dwl` options. Each host configures output scale, mode
-  and position with `services.kanshi` in `home/kanshi.nix`. Zephyrus sets
+  `wayland.windowManager.dwl` options. Each host uses kanshi to configure
+  output scale, mode and position. Zephyrus sets
   `wayland.windowManager.dwl.tabletRules` in `home/gaomon-tablet.nix`.
 - Qutebrowser loads `files/host.py` after shared settings and before the theme.
   Zephyrus also selects its Intel Vulkan package in its Home Manager module.
@@ -83,10 +83,15 @@ orders `dwl-session.target` before `graphical-session.target` and
 from starting. Exiting dwl stops slstatus and the graphical session targets.
 
 Kanshi runs with `dwl-session.target` and applies the host's output profile at
-login and when displays connect or disconnect. Desktop1 and Zephyrus have
-profiles for all nonempty combinations of their three connectors. Zephyrus
-uses its internal display when undocked and disables it when an external display
-is connected. Thinkbook uses its internal display at scale 2.
+login and when displays connect or disconnect. Edit
+`hosts/<host>/home/kanshi/files/config` and run `kanshictl reload` on that host.
+
+Desktop1 and Zephyrus have profiles for all nonempty combinations of their
+three connectors. Zephyrus
+uses its internal display when undocked and disables it by default when an
+external display is connected. With both external displays connected, run
+`kanshictl switch three-screens` to enable the internal display to the right
+of `DP-3`. Thinkbook uses its internal display at scale 2.
 
 The manual screen-off shortcut and swayidle restore display power with `wlopm`
 after blanking or suspend. Output profiles configure the display layout
@@ -118,8 +123,7 @@ padding on each side; the status has 2 at its right edge.
 `wayland.windowManager.dwl` renders `config.h` at evaluation time from options
 for `modkey`, `rootcolor`, `colors`, `fonts`, `barHpad`, `statusRpad`, `rules`,
 `touchpad`, `tabletRules`, `binds` and `buttons`. The module's read-only
-`finalPackage` is the configured package. Output profiles live in the host's
-Kanshi module.
+`finalPackage` is the configured package.
 
 `start_floating_foot.sh` belongs to Foot and is installed under `~/scripts/util`.
 It accepts one shell-command string and opens a `lick-foot` window. Qutebrowser
@@ -297,9 +301,9 @@ Create `configuration.nix`:
 Start `home.nix` with `{ ... }: { }`, then explicitly import any host application
 modules. For host-specific Home Manager policy, add `home/profile.nix` and set
 `profile.home = import ./home/profile.nix;` in `host.nix`.
-Start `nixos/profile.nix` with `{ proxy.enable = false; }` if no proxy is ready. Add
-`home/kanshi.nix` for output profiles and import it from `home.nix`. Keep
-tablet mappings in the host's tablet module.
+Start `nixos/profile.nix` with `{ proxy.enable = false; }` if no proxy is ready.
+Add `home/kanshi/files/config` to enable kanshi with the host's output profiles.
+Keep tablet mappings in the host's tablet module.
 
 Generate `hardware-configuration.nix` on the target machine as described in
 [installation](install.md#clone-and-select-the-host). Hardware declarations do

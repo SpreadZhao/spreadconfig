@@ -8,6 +8,5 @@
     ./home/qutebrowser
     ./home/ryubing.nix
     ./home/dwl.nix
-    ./home/kanshi.nix
   ];
 }

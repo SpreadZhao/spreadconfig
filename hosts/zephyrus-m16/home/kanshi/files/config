@@ -1,0 +1,42 @@
+output HDMI-A-1 mode 3440x1440@100Hz position 0,0 scale 1.25
+output DP-3 position 2752,180 scale 1.1
+output eDP-1 scale 2
+
+profile HDMI-A-1-DP-3-eDP-1 {
+    output HDMI-A-1 enable
+    output DP-3 enable
+    output eDP-1 disable
+}
+
+profile HDMI-A-1-DP-3 {
+    output HDMI-A-1 enable
+    output DP-3 enable
+}
+
+profile HDMI-A-1-eDP-1 {
+    output HDMI-A-1 enable
+    output eDP-1 disable
+}
+
+profile DP-3-eDP-1 {
+    output DP-3 enable
+    output eDP-1 disable
+}
+
+profile HDMI-A-1 {
+    output HDMI-A-1 enable
+}
+
+profile DP-3 {
+    output DP-3 enable
+}
+
+profile eDP-1 {
+    output eDP-1 enable position 0,0
+}
+
+profile three-screens {
+    output HDMI-A-1 enable
+    output DP-3 enable position 2752,0
+    output eDP-1 enable position 4494,740
+}

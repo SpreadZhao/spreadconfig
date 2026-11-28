@@ -175,8 +175,8 @@ cp /mnt/etc/nixos/hardware-configuration.nix \
 
 Check root, EFI, swap and encrypted-device UUIDs against the mounted filesystems.
 Keep the repository's `configuration.nix`; do not replace it with the generated
-one. Review the host's drivers, PRIME addresses, machine-specific services and
-the output profiles in `home/kanshi.nix`.
+one. Review the host's drivers, PRIME addresses and machine-specific services.
+Check the target host's display profiles in `hosts/<host>/home/kanshi/files/config`.
 
 ### Network after the first boot
 
