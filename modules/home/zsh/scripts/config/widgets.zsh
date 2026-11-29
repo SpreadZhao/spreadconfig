@@ -1,6 +1,11 @@
 lfcd() {
-    # Bypass the lf alias when asking the file manager for its last directory.
-    cd "$(command lf -print-last-dir "$@")"
+    local start_dir last_dir
+    start_dir=${PWD//\\/\\\\}
+    start_dir=${start_dir//\"/\\\"}
+    last_dir=$(command lf -print-last-dir -command "map q :cd \"$start_dir\"; quit" "$@") || return
+    if [[ -n $last_dir && $last_dir != "$PWD" ]]; then
+        builtin cd -- "$last_dir"
+    fi
 }
 
 function vi-yank-wlclip {

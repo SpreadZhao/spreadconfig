@@ -233,7 +233,7 @@ map <gt> :shell-pipe
 map O push :open-with-gui<space>
 map o push :open-with-tui<space>
 map <c-o> push :open-with-cli<space>
-map Q %lf -remote "send $id :cd \"$OLDPWD\"; quit"
+map Q quit
 map zi zi
 map y
 map yy copy
