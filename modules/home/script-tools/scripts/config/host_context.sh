@@ -47,3 +47,10 @@ spreadconfig_validate_action() {
     return 1
   fi
 }
+
+spreadconfig_validate_retry() {
+	if [[ ! $1 =~ ^[1-9][0-9]*$ || ! $2 =~ ^[0-9]+([.][0-9]+)?$ ]]; then
+		printf '%s: NIX_RETRY_ATTEMPTS must be a positive integer and NIX_RETRY_DELAY a non-negative number\n' "${0##*/}" >&2
+		return 1
+	fi
+}
