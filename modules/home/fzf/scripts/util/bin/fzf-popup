@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+fail() {
+	printf 'fzf-popup: %s\n' "$*" >&2
+	exit 2
+}
+
+# Private entry point invoked inside the floating terminal. The parent owns cleanup.
+if [[ ${1:-} == _run ]]; then
+	[[ $# -ge 2 ]] || fail 'missing working directory'
+	work=$2
+	shift 2
+	status=0
+	fzf "$@" <"$work/input" >"$work/output" || status=$?
+	printf '%s\n' "$status" >"$work/status.tmp"
+	mv -- "$work/status.tmp" "$work/status"
+	exit "$status"
+fi
+
+title='fzf popup'
+while [[ $# -gt 0 ]]; do
+	case $1 in
+	--title)
+		[[ $# -ge 2 ]] || fail "$1 requires a value"
+		title=$2
+		shift 2
+		;;
+	--)
+		shift
+		break
+		;;
+	-h | --help)
+		printf '%s\n' 'Usage: fzf-popup [--title TITLE] -- [FZF_ARGS...]'
+		exit 0
+		;;
+	*) fail "unknown option: $1 (put fzf options after --)" ;;
+	esac
+done
+
+umask 077
+work=$(mktemp -d "${TMPDIR:-/tmp}/fzf-popup.XXXXXXXXXX")
+# shellcheck disable=SC2329 # Called by the EXIT trap.
+cleanup() { rm -rf -- "$work"; }
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM HUP
+
+cat >"$work/input"
+self=$(readlink -f -- "$0")
+launcher_status=0
+footclient --client-environment -a lick-foot -T "$title" -- \
+	"$BASH" "$self" _run "$work" "$@" >&2 || launcher_status=$?
+if [[ ! -f $work/status ]]; then
+	printf 'fzf-popup: terminal did not complete the command (exit %s)\n' "$launcher_status" >&2
+	[[ $launcher_status != 0 ]] || launcher_status=2
+	exit "$launcher_status"
+fi
+IFS= read -r status <"$work/status"
+[[ $status =~ ^[0-9]+$ && $status -le 255 ]] || fail 'invalid command status'
+cat -- "$work/output"
+exit "$status"

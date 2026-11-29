@@ -93,27 +93,6 @@
         "type": "github"
       }
     },
-    "fzf-popup": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1791207319,
-        "narHash": "sha256-5Skej5fQkAtY19Wkzt5oHcEAeRlM+QohdKHp5bK+fi0=",
-        "owner": "SpreadZhao",
-        "repo": "fzf-popup",
-        "rev": "83bb7e2ff7a6086d582737d0f5621fe0a44f741d",
-        "type": "github"
-      },
-      "original": {
-        "owner": "SpreadZhao",
-        "ref": "main",
-        "repo": "fzf-popup",
-        "type": "github"
-      }
-    },
     "home-manager": {
       "inputs": {
         "nixpkgs": [
@@ -331,30 +310,6 @@
         "type": "github"
       }
     },
-    "notification-history": {
-      "inputs": {
-        "fzf-popup": [
-          "fzf-popup"
-        ],
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1791207378,
-        "narHash": "sha256-e01be9lEoPwxse0WnyAKlweTCNitNNYduB+SD6eYt20=",
-        "owner": "SpreadZhao",
-        "repo": "notification-history",
-        "rev": "47c0f805904b491a8278600c1074c9686a7296f4",
-        "type": "github"
-      },
-      "original": {
-        "owner": "SpreadZhao",
-        "ref": "main",
-        "repo": "notification-history",
-        "type": "github"
-      }
-    },
     "pass-secret-portal": {
       "inputs": {
         "nixpkgs": [
@@ -416,7 +371,6 @@
     "root": {
       "inputs": {
         "drawio-skill": "drawio-skill",
-        "fzf-popup": "fzf-popup",
         "home-manager": "home-manager",
         "llm-agents": "llm-agents",
         "log-highlight": "log-highlight",
@@ -425,7 +379,6 @@
         "nixos-hardware": "nixos-hardware",
         "nixpkgs": "nixpkgs_3",
         "nixvim": "nixvim",
-        "notification-history": "notification-history",
         "pass-secret-portal": "pass-secret-portal",
         "personal-packages": "personal-packages",
         "personal-skills": "personal-skills",

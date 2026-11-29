@@ -132,9 +132,11 @@ for `modkey`, `rootcolor`, `colors`, `fonts`, `barHpad`, `statusRpad`, `rules`,
 
 `start_floating_foot.sh` belongs to Foot and is installed under `~/scripts/util`.
 It accepts one shell-command string and opens a `lick-foot` window. Qutebrowser
-and the zsh `ff` alias use it. `fzf-popup-foot` separately forwards an argument
-vector and the caller's environment through Foot's server. Both use the same
-floating window rule.
+and the zsh `ff` alias use it. `fzf-popup` lives under `~/scripts/util/bin`
+(`modules/home/fzf/scripts/util/bin/fzf-popup`), runs `fzf` over stdin in a
+`lick-foot` window, and returns the selected rows and exit status. Clipboard
+history, tmux session attach and notification history use it. Both scripts share
+the `lick-foot` floating window rule.
 
 The shared `screenshot.sh` and `image_action_menu.sh` scripts live in
 `modules/home/script-tools/scripts/util`. Grim, slurp, lswt and Tesseract are
@@ -146,10 +148,16 @@ Satty editing, a floating image viewer, or Chinese/English OCR. The menu saves
 images in `screenshot/` under the XDG Pictures directory. Satty is configured
 through `programs.satty` and saves in the `satty/` subdirectory.
 
-`Super+Shift+V` opens clipboard history in fzf-popup with file previews. Text
+`Super+Shift+V` opens clipboard history in `fzf-popup` with file previews. Text
 entries are copied unchanged; image entries open the shared image action menu.
 Home Manager starts text and image clipboard watchers with the graphical
-session. `Super+T` runs `~/scripts/dwl/tray.sh` to select registered
+session. `Super+Ctrl+Shift+N` runs `notification-history browse`
+(`~/scripts/util/bin/notification-history`), backed by
+`notification-history.service` when fnott is enabled. Enter opens the selected
+notification in read-only Nixvim, and the listener keeps the newest 100 entries
+by default in
+`${XDG_DATA_HOME:-$HOME/.local/share}/notification-history/history.sqlite3`.
+`Super+T` runs `~/scripts/dwl/tray.sh` to select registered
 `StatusNotifierItem` applications and their menus in fuzzel, backed by
 `sni-watcher.service` in `modules/home/dwl/tray.nix`. `Super+Z` launches shmooz
 for screen zoom, spotlight and annotation.

@@ -36,15 +36,6 @@
       url = "github:Agents365-ai/drawio-skill/main";
       flake = false;
     };
-    fzf-popup = {
-      url = "github:SpreadZhao/fzf-popup/main";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    notification-history = {
-      url = "github:SpreadZhao/notification-history/main";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.fzf-popup.follows = "fzf-popup";
-    };
     sni-watcher = {
       url = "github:SpreadZhao/sni-watcher/main";
       inputs.nixpkgs.follows = "nixpkgs";
