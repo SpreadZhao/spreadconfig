@@ -1,10 +1,14 @@
 default_permissions = ":danger-full-access"
 approval_policy = "never"
+model = "gpt-6.2-astra"
+model_reasoning_effort = "high"
 
 [features]
 tui_workspace = true
 
 [tui]
+theme = "base16-256"
+vim_mode_default = false
 alternate_screen = "always"
 fullscreen_transcript = true
 collapse_turn_details = true
