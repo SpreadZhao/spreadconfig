@@ -2,41 +2,101 @@ output HDMI-A-1 mode 3440x1440@100Hz position 0,0 scale 1.25
 output DP-3 position 2752,180 scale 1.1
 output eDP-1 scale 2
 
-profile HDMI-A-1-DP-3-eDP-1 {
+profile "HDMI + DP (Laptop screen off)" {
     output HDMI-A-1 enable
     output DP-3 enable
     output eDP-1 disable
 }
 
-profile HDMI-A-1-DP-3 {
-    output HDMI-A-1 enable
-    output DP-3 enable
-}
-
-profile HDMI-A-1-eDP-1 {
-    output HDMI-A-1 enable
-    output eDP-1 disable
-}
-
-profile DP-3-eDP-1 {
-    output DP-3 enable
-    output eDP-1 disable
-}
-
-profile HDMI-A-1 {
-    output HDMI-A-1 enable
-}
-
-profile DP-3 {
-    output DP-3 enable
-}
-
-profile eDP-1 {
-    output eDP-1 enable position 0,0
-}
-
-profile three-screens {
+profile "All three on" {
     output HDMI-A-1 enable
     output DP-3 enable position 2752,0
     output eDP-1 enable position 4494,740
+}
+
+profile "HDMI + Laptop screen (DP off)" {
+    output HDMI-A-1 enable
+    output DP-3 disable
+    output eDP-1 enable position 2752,740
+}
+
+profile "DP + Laptop screen (HDMI off)" {
+    output HDMI-A-1 disable
+    output DP-3 enable position 0,0
+    output eDP-1 enable position 1742,740
+}
+
+profile "HDMI only (DP + Laptop screen off)" {
+    output HDMI-A-1 enable
+    output DP-3 disable
+    output eDP-1 disable
+}
+
+profile "DP only (HDMI + Laptop screen off)" {
+    output HDMI-A-1 disable
+    output DP-3 enable
+    output eDP-1 disable
+}
+
+profile "Laptop screen only (HDMI + DP off)" {
+    output HDMI-A-1 disable
+    output DP-3 disable
+    output eDP-1 enable position 0,0
+}
+
+profile "HDMI + DP" {
+    output HDMI-A-1 enable
+    output DP-3 enable
+}
+
+profile "HDMI only (DP off)" {
+    output HDMI-A-1 enable
+    output DP-3 disable
+}
+
+profile "DP only (HDMI off)" {
+    output HDMI-A-1 disable
+    output DP-3 enable
+}
+
+profile "HDMI only (Laptop screen off)" {
+    output HDMI-A-1 enable
+    output eDP-1 disable
+}
+
+profile "HDMI + Laptop screen" {
+    output HDMI-A-1 enable
+    output eDP-1 enable position 2752,740
+}
+
+profile "Laptop screen only (HDMI off)" {
+    output HDMI-A-1 disable
+    output eDP-1 enable position 0,0
+}
+
+profile "DP only (Laptop screen off)" {
+    output DP-3 enable
+    output eDP-1 disable
+}
+
+profile "DP + Laptop screen" {
+    output DP-3 enable position 0,0
+    output eDP-1 enable position 1742,740
+}
+
+profile "Laptop screen only (DP off)" {
+    output DP-3 disable
+    output eDP-1 enable position 0,0
+}
+
+profile "HDMI only" {
+    output HDMI-A-1 enable
+}
+
+profile "DP only" {
+    output DP-3 enable
+}
+
+profile "Laptop screen only" {
+    output eDP-1 enable position 0,0
 }

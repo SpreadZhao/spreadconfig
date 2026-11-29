@@ -86,12 +86,17 @@ Kanshi runs with `dwl-session.target` and applies the host's output profile at
 login and when displays connect or disconnect. Edit
 `hosts/<host>/home/kanshi/files/config` and run `kanshictl reload` on that host.
 
-Desktop1 and Zephyrus have profiles for all nonempty combinations of their
-three connectors. Zephyrus
-uses its internal display when undocked and disables it by default when an
-external display is connected. With both external displays connected, run
-`kanshictl switch three-screens` to enable the internal display to the right
-of `DP-3`. Thinkbook uses its internal display at scale 2.
+**Switch Kanshi Profile** lists layouts for the connected screens. On Desktop1
+and Zephyrus, you can turn on any combination that leaves at least one screen
+on. Each name lists the screens it turns on and puts any it turns off in
+parentheses. For example, `HDMI only (DP off)` keeps HDMI on and turns off the
+connected DP display.
+
+Desktop1 turns on all connected screens by default. On Zephyrus, connecting
+an external display turns off the laptop screen by default.
+With all three screens connected, `kanshictl switch "All three on"` places the
+laptop screen to the right of DP. Thinkbook's `Laptop screen only` profile
+uses its built-in display at scale 2.
 
 The manual screen-off shortcut and swayidle restore display power with `wlopm`
 after blanking or suspend. Output profiles configure the display layout

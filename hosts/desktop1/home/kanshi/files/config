@@ -2,35 +2,101 @@ output HDMI-A-1 position 0,0 scale 1
 output DP-2 position 3440,180 scale 1
 output eDP-1 position 5360,500 scale 2
 
-profile HDMI-A-1-DP-2-eDP-1 {
-    output HDMI-A-1
-    output DP-2
-    output eDP-1
+profile "All three on" {
+    output HDMI-A-1 enable
+    output DP-2 enable
+    output eDP-1 enable
 }
 
-profile HDMI-A-1-DP-2 {
-    output HDMI-A-1
-    output DP-2
+profile "HDMI + DP (eDP off)" {
+    output HDMI-A-1 enable
+    output DP-2 enable
+    output eDP-1 disable
 }
 
-profile HDMI-A-1-eDP-1 {
-    output HDMI-A-1
-    output eDP-1
+profile "HDMI + eDP (DP off)" {
+    output HDMI-A-1 enable
+    output DP-2 disable
+    output eDP-1 enable
 }
 
-profile DP-2-eDP-1 {
-    output DP-2
-    output eDP-1
+profile "DP + eDP (HDMI off)" {
+    output HDMI-A-1 disable
+    output DP-2 enable
+    output eDP-1 enable
 }
 
-profile HDMI-A-1 {
-    output HDMI-A-1
+profile "HDMI only (DP + eDP off)" {
+    output HDMI-A-1 enable
+    output DP-2 disable
+    output eDP-1 disable
 }
 
-profile DP-2 {
-    output DP-2
+profile "DP only (HDMI + eDP off)" {
+    output HDMI-A-1 disable
+    output DP-2 enable
+    output eDP-1 disable
 }
 
-profile eDP-1 {
-    output eDP-1
+profile "eDP only (HDMI + DP off)" {
+    output HDMI-A-1 disable
+    output DP-2 disable
+    output eDP-1 enable
+}
+
+profile "HDMI + DP" {
+    output HDMI-A-1 enable
+    output DP-2 enable
+}
+
+profile "HDMI only (DP off)" {
+    output HDMI-A-1 enable
+    output DP-2 disable
+}
+
+profile "DP only (HDMI off)" {
+    output HDMI-A-1 disable
+    output DP-2 enable
+}
+
+profile "HDMI + eDP" {
+    output HDMI-A-1 enable
+    output eDP-1 enable
+}
+
+profile "HDMI only (eDP off)" {
+    output HDMI-A-1 enable
+    output eDP-1 disable
+}
+
+profile "eDP only (HDMI off)" {
+    output HDMI-A-1 disable
+    output eDP-1 enable
+}
+
+profile "DP + eDP" {
+    output DP-2 enable
+    output eDP-1 enable
+}
+
+profile "DP only (eDP off)" {
+    output DP-2 enable
+    output eDP-1 disable
+}
+
+profile "eDP only (DP off)" {
+    output DP-2 disable
+    output eDP-1 enable
+}
+
+profile "HDMI only" {
+    output HDMI-A-1 enable
+}
+
+profile "DP only" {
+    output DP-2 enable
+}
+
+profile "eDP only" {
+    output eDP-1 enable
 }
