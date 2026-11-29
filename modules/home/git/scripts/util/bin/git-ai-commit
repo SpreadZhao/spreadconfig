@@ -94,17 +94,17 @@ write_compact_diff() {
 build_context() {
     local diff_size
 
-    git diff --staged --find-renames --find-copies >"$FULL_DIFF_FILE"
+    git diff --staged --no-textconv --find-renames --find-copies >"$FULL_DIFF_FILE"
     diff_size=$(file_size_bytes "$FULL_DIFF_FILE")
 
     {
         echo "# Staged change context"
         echo
         echo "## Staged file summary"
-        git diff --staged --stat --find-renames --find-copies
+        git diff --staged --no-textconv --stat --find-renames --find-copies
         echo
         echo "## Staged name status"
-        git diff --staged --name-status --find-renames --find-copies
+        git diff --staged --no-textconv --name-status --find-renames --find-copies
         echo
 
         if ((diff_size <= MAX_FULL_CONTEXT_BYTES)); then
@@ -124,7 +124,7 @@ build_context() {
     fi
 }
 
-if git diff --staged --quiet; then
+if git diff --staged --no-textconv --quiet; then
     echo "No staged changes to commit."
     exit 1
 fi
