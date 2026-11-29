@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-action="${1:-switch}"
-
-if [[ "$action" != "switch" && "$action" != "boot" && "$action" != "build" ]]; then
-  echo "Usage: nix_clean [switch|boot|build]" >&2
-  exit 1
+if (($# > 0)); then
+	echo "Usage: nix_clean" >&2
+	exit 2
 fi
 
-sns_until "$action"
-nh clean all --no-direnv
-sns_until "$action"
+# nh protects the selected generation of each profile. Keep no additional ones.
+nh clean all --keep 0 --no-direnv --no-gc
+sudo /nix/var/nix/profiles/system/bin/switch-to-configuration boot
+sudo nix store gc

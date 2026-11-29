@@ -47,13 +47,16 @@ To update inputs and prepare the next boot:
 ~/scripts/nix/nix_update boot
 ```
 
-`sns`, `sns_until` and `nix_clean` default to `switch`; `nix_update` and
-`nix_full_update` default to `boot`. Pass `build` to run them without activation.
+`sns` and `sns_until` default to `switch`. `nix_update` defaults to `boot`.
+Pass `build` to run them without activation.
 Agents must never execute `switch`, including through wrapper defaults. The user
 performs every switch.
 
-Nix garbage collection and generation cleanup run only when requested manually.
-Use `~/scripts/nix/nix_clean build` to clean and rebuild without activation.
+Run `~/scripts/nix/nix_clean` to keep only the selected generation of each Nix
+profile and preserve direnv roots. The script refreshes the systemd-boot menu
+from the system profile selected for the next boot, then collects unreachable
+Nix store paths. If you're still running an older generation, run the script
+again after reboot to reclaim paths that generation was using.
 
 ## Configuration layout
 
