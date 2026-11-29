@@ -33,6 +33,7 @@ format = '\([$state($progress_current/$progress_total)]($style)\)'
 style = "theme_cyan"
 
 [git_status]
+use_git_executable = true
 format = '([$all_status$ahead_behind]($style))'
 modified = 'M'
 conflicted = '󱃞'
