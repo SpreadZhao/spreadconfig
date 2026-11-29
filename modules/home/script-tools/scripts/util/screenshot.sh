@@ -5,11 +5,15 @@ script_home="${SCRIPT_HOME:-$HOME/scripts}"
 temporary_image=""
 freeze_pid=""
 
-cleanup() {
+stop_freeze() {
 	if [[ -n "$freeze_pid" ]]; then
 		kill "$freeze_pid" 2>/dev/null || true
 		wait "$freeze_pid" 2>/dev/null || true
+		freeze_pid=""
 	fi
+}
+cleanup() {
+	stop_freeze
 	[[ -z "$temporary_image" ]] || rm -f -- "$temporary_image"
 }
 trap cleanup EXIT
@@ -20,18 +24,20 @@ temporary_image=$(mktemp --suffix=.png)
 prefix=Screenshot
 case "${1:-}" in
 "")
-	wayfreeze --hide-cursor &
+	# Only the post-freeze hook writes to the readiness pipe.
+	exec {ready_fd}< <(exec wayfreeze --hide-cursor --after-freeze-cmd 'echo ready >&3' 3>&1 >&2)
 	freeze_pid=$!
-	sleep 0.1
-	if ! kill -0 "$freeze_pid" 2>/dev/null; then
+	if ! IFS= read -r -u "$ready_fd" _; then
 		notify-send --app-name screenshot 'Could not freeze the screen'
 		exit 1
 	fi
+	exec {ready_fd}<&-
 	if ! geometry=$(slurp -d -b '#000000aa' -c '#ffffff'); then
 		exit 0
 	fi
 	[[ -n "$geometry" ]] || exit 0
 	grim -g "$geometry" "$temporary_image"
+	stop_freeze
 	;;
 -o)
 	if ! output=$(slurp -o -r -f '%o'); then
@@ -60,9 +66,4 @@ case "${1:-}" in
 	;;
 esac
 
-if [[ -n "$freeze_pid" ]]; then
-	kill "$freeze_pid" 2>/dev/null || true
-	wait "$freeze_pid" 2>/dev/null || true
-	freeze_pid=""
-fi
 "$script_home/util/image_action_menu.sh" "$temporary_image" "$prefix"
