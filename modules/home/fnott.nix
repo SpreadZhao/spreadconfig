@@ -38,7 +38,7 @@
         anchor = "top-right";
         stacking-order = "bottom-up";
         selection-helper-uses-null-separator = "yes";
-        selection-helper = "\"fuzzel --dmenu0\"";
+        selection-helper = "fuzzel --dmenu0";
         border-radius = "${theme_radius}";
         edge-margin-vertical = 0;
         edge-margin-horizontal = 0;
