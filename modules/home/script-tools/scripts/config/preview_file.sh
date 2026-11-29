@@ -94,13 +94,7 @@ mime_type="$(xdg-mime query filetype "$file")"
 
 case "$mime_type" in
 *application/pdf*)
-	tmp_img="$(mktemp --suffix=.png)"
-
-	if pdftoppm -singlefile -png -r 100 "$file" "$tmp_img" 2>/dev/null; then
-		show_by_chafa "$tmp_img.png" "$width" "$height"
-	fi
-
-	rm -f "$tmp_img.png"
+	pdftoppm -singlefile -png -r 100 "$file" 2>/dev/null | show_by_chafa - "$width" "$height"
 	;;
 
 *application/x-7z-compressed*)
