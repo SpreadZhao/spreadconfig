@@ -159,8 +159,8 @@ if [[ -n "$menu_path" && "$menu_path" != "/" ]]; then
                     | ($node[0]) as $id
                     | ($node[1] // {}) as $props
                     | ([ $node[2][]? | .data ]) as $children
-                    | if ($props.visible.data // true) == false then empty
-                      elif ($props.enabled.data // true) == false then empty
+                    | if $props.visible.data == false then empty
+                      elif $props.enabled.data == false then empty
                       elif ($props.type.data // "standard") == "separator" then empty
                       else
                           ($props.label.data // "" | if type == "string" then strip_mnemonic else "" end) as $label
