@@ -49,10 +49,7 @@ and activate again to re-seed it.
 
 `git-ai-commit` uses the selected client's model and effort settings unless
 `GIT_AI_CODEX_MODEL`, `GIT_AI_CODEX_REASONING_EFFORT`, `GIT_AI_CLAUDE_MODEL` or
-`GIT_AI_CLAUDE_EFFORT` is set. Qutebrowser's `translate` userscript inherits
-`codex-spreadzhao`'s model and reasoning effort; `QUTE_TRANS_CODEX_MODEL`
-(falling back to `CODEX_MODEL`) and `QUTE_TRANS_CODEX_REASONING_EFFORT`
-override them when set.
+`GIT_AI_CLAUDE_EFFORT` is set.
 
 Codex's colored status line shows the model and reasoning level, current
 directory, context usage, weekly limit, token usage and project name, in that

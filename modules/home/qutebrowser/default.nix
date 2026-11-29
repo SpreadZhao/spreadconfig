@@ -10,14 +10,9 @@
 }:
 
 {
-  imports = [ ./scripts.nix ];
-
   programs.qutebrowser.package = lib.mkDefault (import ./package.nix { inherit lib pkgs; });
 
-  home.packages = [
-    config.programs.qutebrowser.package
-    pkgs.jq
-  ];
+  home.packages = [ config.programs.qutebrowser.package ];
 
   xdg = {
     mimeApps.defaultApplications = lib.genAttrs [
@@ -30,9 +25,6 @@
       "x-scheme-handler/unknown"
     ] (_: "org.qutebrowser.qutebrowser.desktop");
 
-    dataFile."qutebrowser/userscripts/translate".source = repoLink (
-      appSource "qutebrowser" "scripts/qutebrowser/translate"
-    );
     configFile = {
       "qutebrowser/quickmarks".source =
         config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/.password-store/qutebrowser/qutebrowser_quickmarks";
