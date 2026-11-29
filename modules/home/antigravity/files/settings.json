@@ -7,10 +7,16 @@
   },
   "title": {
     "command": "t=\"\"; id=\"\"; s=\"\"; p=\"\"; pfx=\"\"; eval \"$(jq -r '@sh \"t=\\(.conversation_title // \"\") id=\\(.conversation_id // \"\") s=\\(.agent_state // \"idle\") p=\\(.tool_confirmation_pending // false)\"')\"; if [ -z \"$t\" ] && [ -n \"$id\" ] && [ -r \"$ANTIGRAVITY_GEMINI_DIR/antigravity-cli/annotations/$id.pbtxt\" ]; then t=$(jq -Rr 'capture(\"title:\\\\s*(?<q>\\\"(?:\\\\\\\\.|[^\\\"\\\\\\\\])*\\\")\").q | fromjson' \"$ANTIGRAVITY_GEMINI_DIR/antigravity-cli/annotations/$id.pbtxt\" 2>/dev/null); fi; if [ \"$p\" = true ] || [ \"$s\" = reviewing ] || [ \"$s\" = authenticating ]; then pfx=\"● \"; elif [ \"$s\" = working ] || [ \"$s\" = tool_use ] || [ \"$s\" = initializing ] || [ \"$s\" = merging ]; then pfx=\"▶ \"; fi; printf '%s%s\\n' \"$pfx\" \"${t:-agy}\"",
-    "enabled": true
+    "enabled": true,
+    "type": ""
   },
   "toolPermission": "always-proceed",
   "allowNonWorkspaceAccess": true,
-  "enableTerminalSandbox": false,
-  "altScreenMode": "always"
+  "altScreenMode": "always",
+  "model": "Gemini 4 Neon (Medium)",
+  "agentMode": "",
+  "copyOnSelect": false,
+  "notifications": true,
+  "queuedMessages": "send-immediately",
+  "vimInsertFirst": true
 }
