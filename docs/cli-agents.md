@@ -47,7 +47,7 @@ Activation installs each seeded file with mode `0600` only when the target is
 missing or a symlink, preserving existing regular files. Delete the target file
 and activate again to re-seed it.
 
-Git AI commands inherit the selected client's model and effort settings unless
+`git-ai-commit` uses the selected client's model and effort settings unless
 `GIT_AI_CODEX_MODEL`, `GIT_AI_CODEX_REASONING_EFFORT`, `GIT_AI_CLAUDE_MODEL` or
 `GIT_AI_CLAUDE_EFFORT` is set. Qutebrowser's `translate` userscript inherits
 `codex-spreadzhao`'s model and reasoning effort; `QUTE_TRANS_CODEX_MODEL`
