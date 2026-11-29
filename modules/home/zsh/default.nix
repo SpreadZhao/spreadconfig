@@ -39,13 +39,9 @@
       lg = "lazygit";
       c = "clear";
       wk = "cd ${config.xdg.userDirs.extraConfig.WORKSPACE}";
-      sb = "cd ${config.xdg.userDirs.extraConfig.WORKSPACE}/SecondBrain";
-      st = "cd ${config.xdg.userDirs.extraConfig.WORKSPACE}/SpreadStudy";
-      lc = "cd ${config.xdg.userDirs.extraConfig.WORKSPACE}/SpreadStudy/Leetcode/LeetcodeCpp/ && n";
       shuffle = "mpv --shuffle --force-window --autofit-smaller=800x500 .";
       q = "exit";
       ca = "${scriptsDir}/util/camera.sh";
-      cdgvfs = "cd /run/user/$(id -u)/gvfs";
       se = "SUDO_EDITOR=${lib.getExe config.programs.nixvim.build.package} sudoedit";
       sf = "cd ~/workspaces/spreadconfig";
       mv = "mv -iv";
