@@ -1,52 +1,30 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-restore_label="Restore idle lock (screen off at 600s, lock at 605s)"
-disable_label="Disable automatic screen blanking and locking"
-unit_name="swayidle.service"
-systemd_user_dir="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
-override_dir="$systemd_user_dir/$unit_name.d"
-override_file="$override_dir/lock-policy-disabled.conf"
-
-write_disabled_override() {
-    local swayidle_bin wlopm_bin
-    swayidle_bin="$(command -v swayidle)"
-    wlopm_bin="$(command -v wlopm)"
-
-    mkdir -p "$override_dir"
-    rm -f "$override_file"
-    {
-        printf '[Service]\nExecStart=\n'
-        printf 'ExecStart=%s -C /dev/null -w timeout 0 "%s" resume "%s"\n' \
-            "$swayidle_bin" "$wlopm_bin --off '*'" "$wlopm_bin --on '*'"
-    } >"$override_file"
-}
+blank_label="Turn off displays after 10 minutes (lock 5 seconds later)"
+keep_on_label="Keep displays on while unlocked"
+policy_dir="${XDG_CONFIG_HOME:-$HOME/.config}/swayidle"
 
 choice="$(
-    printf '%s\n%s\n' "$restore_label" "$disable_label" |
-        fuzzel --dmenu --prompt "Idle lock: "
+    printf '%s\n%s\n' "$blank_label" "$keep_on_label" |
+        fuzzel --dmenu --prompt "Desktop screen timeout: "
 )"
 
 case "$choice" in
-"$restore_label")
-    rm -f "$override_file"
-    rmdir "$override_dir" 2>/dev/null || true
-    systemctl --user daemon-reload
-    systemctl --user restart "$unit_name"
-    notify-send --app-name "lock policy" "Idle lock restored" "Screen off after 600 seconds; lock after 605 seconds."
+"$blank_label")
+    rm -f "$policy_dir/desktop-idle-disabled"
+    notify-send --app-name "Screen Timeout" "$blank_label"
     ;;
-"$disable_label")
-    write_disabled_override
-    systemctl --user daemon-reload
-    systemctl --user restart "$unit_name"
-    wlopm --on '*'
-    notify-send --app-name "lock policy" "Idle lock disabled" "Automatic screen blanking and locking are disabled."
+"$keep_on_label")
+    mkdir -p "$policy_dir"
+    touch "$policy_dir/desktop-idle-disabled"
+    notify-send --app-name "Screen Timeout" "$keep_on_label"
     ;;
 "")
     exit 0
     ;;
 *)
-    notify-send --app-name "lock policy" "Unknown option" "$choice"
+    notify-send --app-name "Screen Timeout" "Unknown option" "$choice"
     exit 1
     ;;
 esac

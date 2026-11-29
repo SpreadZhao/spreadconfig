@@ -1,11 +1,19 @@
-{ pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
+  whenDesktopIdleEnabled =
+    command:
+    "if [ ! -e ${lib.escapeShellArg "${config.xdg.configHome}/swayidle/desktop-idle-disabled"} ]; then ${command}; fi";
+  turnOffDisplays = "${pkgs.wlopm}/bin/wlopm --off '*'";
   restoreDisplays = "${pkgs.wlopm}/bin/wlopm --on '*'";
   # Nix's swaylock wrapper changes the process name but preserves argv[0].
-  lock =
-    "${pkgs.procps}/bin/pgrep -u \"$(${pkgs.coreutils}/bin/id -u)\" -f '^([^ ]*/)?swaylock( |$)' > /dev/null"
-    + " || ${pkgs.swaylock}/bin/swaylock -f";
+  isLocked = "${pkgs.procps}/bin/pgrep -u \"$(${pkgs.coreutils}/bin/id -u)\" -f '^([^ ]*/)?swaylock( |$)' > /dev/null";
+  lock = "${isLocked} || ${pkgs.swaylock}/bin/swaylock -f";
 in
 
 {
@@ -19,13 +27,18 @@ in
     ];
     timeouts = [
       {
+        timeout = 30;
+        command = "if ${isLocked}; then ${turnOffDisplays}; fi";
+        resumeCommand = "if ${isLocked}; then ${restoreDisplays}; fi";
+      }
+      {
         timeout = 600;
-        command = "${pkgs.wlopm}/bin/wlopm --off '*'";
-        resumeCommand = restoreDisplays;
+        command = whenDesktopIdleEnabled turnOffDisplays;
+        resumeCommand = whenDesktopIdleEnabled restoreDisplays;
       }
       {
         timeout = 605;
-        command = lock;
+        command = whenDesktopIdleEnabled lock;
       }
     ];
     events = {

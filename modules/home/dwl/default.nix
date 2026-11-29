@@ -198,8 +198,8 @@ in
       pkgs.wlopm
     ];
     xdg.desktopEntries.lock_policy = {
-      name = "Lock Policy";
-      comment = "Control automatic locking and monitor power";
+      name = "Screen Timeout";
+      comment = "Choose when the unlocked desktop turns the displays off";
       exec = "${scriptsDir}/dwl/lock_policy.sh";
       type = "Application";
       icon = "";

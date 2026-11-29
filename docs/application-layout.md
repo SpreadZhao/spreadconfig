@@ -152,26 +152,21 @@ for screen zoom, spotlight and annotation.
 `modules/home/i18n.nix` disables Fcitx preedit by default. `Ctrl+Alt+P`
 toggles preedit during the session.
 
-`modules/home/dwl/swayidle.nix` starts `swayidle.service` with
-`dwl-session.target`. It turns displays off after 600 seconds of inactivity and
-locks after 605 seconds. The service restores display power after resume and
-when stopped.
+`dwl-session.target` starts `swayidle.service`. Use **Screen Timeout** to
+choose what happens when the unlocked desktop is idle. By default, the displays
+turn off after 600 seconds and the session locks after 605 seconds of continuous
+inactivity. Choosing **Keep displays on while unlocked** skips both steps.
 
-The Lock Policy menu disables automatic screen blanking and locking through
-`swayidle.service.d/lock-policy-disabled.conf` in the user systemd configuration.
-The override uses `timeout 0` so `SIGUSR1` can still turn displays off. Restoring
-idle lock removes the override.
+In either mode, the service locks before suspend and turns the displays on
+after system resume. While `swaylock` is running, 30 seconds of inactivity
+turns the displays off. Keyboard or pointer input wakes them and restarts
+the timer.
 
-Run `swaylock` to lock without turning displays off. `Super+Ctrl+Shift+L` runs
-`dwl_lock.sh`: it ensures `swayidle.service` is running, waits for
-`swaylock -f` to establish the lock, then delays 0.5 seconds before sending
-`SIGUSR1` to the service. The delay reduces immediate wakeups from releasing the
-shortcut.
-
-`SIGUSR1` triggers the service's timeout commands even when an application
-inhibits idle. The service starts `swaylock` only if it is not already running for
-the current user. `wlopm` turns displays off, and the next input turns them back on
-while the screen remains locked.
+`Super+Shift+L` runs `swaylock`. To lock and blank the displays together, press
+`Super+Ctrl+Shift+L`. Its script, `dwl_lock.sh`, starts `swayidle.service` and
+waits for `swaylock -f` to establish the lock. It allows 0.5 seconds for key
+release, then sends `SIGUSR1` to blank the displays even when an application
+inhibits idle.
 
 Tablet rules match the exact input device name and select an output connector.
 The full tablet area maps to that output. With no rule, or while the named output
