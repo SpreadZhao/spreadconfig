@@ -77,10 +77,10 @@ config_fzf() {
             fzf --preview 'eza --tree --color=always {} | head -200' "$@"
             ;;
         export | unset)
-            fzf --preview 'eval "echo \$ {}"' "$@"
+            fzf --preview 'printenv -- {}' "$@"
             ;;
         ssh)
-            fzf --preview 'dig {}'
+            fzf --preview 'dig {}' "$@"
             ;;
         *)
             fzf --preview '
