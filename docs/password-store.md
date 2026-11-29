@@ -58,9 +58,8 @@ and their `.properties` metadata together. Set up the password store and GPG
 identity before using the portal. D-Bus starts it on demand during a graphical
 session. Requests fail if the Secret Service cannot read or save the key.
 
-GPG agent starts on demand through its sockets; an inactive process alone does
-not indicate a fault. Password menus are available as `~/scripts/util/bin/pmenu`
-and `pmenu_last`.
+GPG agent starts on demand through its sockets and can be inactive between requests.
+Use `~/scripts/util/bin/pmenu` to copy a password or another field from a pass entry.
 
 If Git ignores `secret_service/`, cloning will not restore application
 credentials stored there. Restore that directory's encrypted backup and its

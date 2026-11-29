@@ -1,43 +1,27 @@
 #!/usr/bin/env bash
-
 set -euo pipefail
 shopt -s nullglob globstar
 
-menu=(fuzzel --dmenu --prompt ": ")
-
 prefix=${PASSWORD_STORE_DIR:-~/.password-store}
-cache_file=/tmp/passmenu.cache
-
 entries=( "$prefix"/**/*.gpg )
+((${#entries[@]})) || exit 0
 entries=( "${entries[@]#"$prefix"/}" )
 entries=( "${entries[@]%.gpg}" )
 
-entry=$(printf '%s\n' "${entries[@]}" | "${menu[@]}")
-[[ -n $entry ]] || exit 0
-
-content=$(pass show "$entry")
-
-{
-    printf '__ENTRY__=%s\n' "$entry"
-    printf '%s\n' "$content"
-} > "$cache_file"
-chmod 600 "$cache_file"
-
-password=$(sed -n '1p' <<<"$content")
-
-mapfile -t meta_lines < <(sed '1d' <<<"$content")
-
-choices=("password")
-choices+=("${meta_lines[@]}")
-
-choice=$(printf '%s\n' "${choices[@]}" \
-    | fuzzel --dmenu)
-
-[[ -n $choice ]] || exit 0
-
-if [[ $choice == "password" ]]; then
-    printf '%s' "$password" | wl-copy
-else
-    value=${choice#*:}
-    printf '%s' "${value#"${value%%[![:space:]]*}"}" | wl-copy
+if ! entry=$(printf '%s\n' "${entries[@]}" | fuzzel --dmenu --cache /dev/null --prompt ": "); then
+    exit 0
 fi
+[[ -n $entry ]] || exit 0
+content=$(pass show "$entry")
+mapfile -t lines <<<"$content"
+if ! index=$(printf '%s\n' password "${lines[@]:1}" | fuzzel --dmenu --index --cache /dev/null); then
+    exit 0
+fi
+[[ $index =~ ^[0-9]+$ ]] && ((index < ${#lines[@]})) || exit 0
+
+value=${lines[index]}
+if ((index > 0)); then
+    value=${value#*:}
+    value=${value#"${value%%[![:space:]]*}"}
+fi
+printf '%s' "$value" | wl-copy --sensitive
