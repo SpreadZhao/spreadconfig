@@ -32,10 +32,6 @@
       url = "github:lihaoze123/my-claude-code/main";
       flake = false;
     };
-    drawio-skill = {
-      url = "github:Agents365-ai/drawio-skill/main";
-      flake = false;
-    };
     sni-watcher = {
       url = "github:SpreadZhao/sni-watcher/main";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -85,8 +81,9 @@
           nixos-best-practices = "${inputs.nixos-best-practices-skill}/skills/nixos-best-practices";
         };
         targets = [
-          "agents"
+          "codex"
           "claude"
+          "agy"
         ];
         # Keep repository policy in the source configuration, not generated AGENTS.md.
         instructions = ''

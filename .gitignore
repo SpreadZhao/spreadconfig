@@ -8,6 +8,7 @@
 .naw/
 /AGENTS.md
 /CLAUDE.md
+/GEMINI.md
 __pycache__/
 *.py[cod]
 # Local identities must never be committed; the .age backup is intentionally tracked.

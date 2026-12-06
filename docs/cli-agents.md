@@ -34,9 +34,8 @@ Launchers preserve the session's XDG paths for external tools. Antigravity's
 `antigravity/credential-user-scope` file remains in the shared XDG config directory.
 Each launcher sets `WSL_INTEROP=1` to store OAuth tokens in the profile's
 `antigravity-cli/antigravity-oauth-token` rather than the Secret Service keyring.
-The module links each profile's `config/skills` to the NAW skill bundle and
-registers `antigravity-remote-control-<profile>` user services, which run when
-the profile's OAuth token exists. Activation seeds
+The module registers `antigravity-remote-control-<profile>` user services,
+which run when the profile's OAuth token exists. Activation seeds
 `<profile-root>/antigravity-cli/settings.json` from
 `modules/home/antigravity/files/settings.json`.
 

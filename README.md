@@ -83,8 +83,7 @@ shfmt, Git, jq and ripgrep. The root `.envrc` loads it through nix-direnv.
 
 NAW supplies the `spreadconfig-nix` and `nixos-best-practices` workspace skills
 and generates the ignored agent instructions from `repoWorkspace.instructions`
-in `flake.nix`. Edit skill content in its source repository. Home Manager manages
-the global Draw.io skill separately in `modules/home/naw-global-skills.nix`.
+in `flake.nix`. Edit skill content in its source repository.
 
 Each software project supplies its own language toolchain through a devShell.
 [Nixvim](modules/home/nixvim/README.md) uses that environment for Go, Rust, C/C++

@@ -68,15 +68,6 @@ in
     }) profileNames
   );
 
-  home.file = lib.mkIf config.programs.naw.globalSkills.enable (
-    lib.genAttrs
-      (map (profile: "${config.xdg.dataHome}/antigravity/profiles/${profile}/config/skills") profileNames)
-      (_: {
-        inherit (config.home.file.".agents/skills") source;
-        recursive = true;
-      })
-  );
-
   # Antigravity rewrites settings.json at runtime, so activation seeds each
   # profile only when the file is missing or a symlink, and never overwrites an
   # existing regular file. Delete a profile's settings.json and activate again
