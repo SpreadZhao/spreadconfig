@@ -43,6 +43,7 @@
     personal-packages = {
       url = "github:SpreadZhao/nix-packages";
       inputs.nixpkgs.follows = "nixpkgs";
+      inputs.naw.follows = "naw";
     };
     spreadless = {
       url = "git+https://github.com/SpreadZhao/spreadless?submodules=1";

@@ -149,27 +149,6 @@
         "type": "github"
       }
     },
-    "naw_2": {
-      "inputs": {
-        "nixpkgs": [
-          "personal-packages",
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1792233110,
-        "narHash": "sha256-GSfpx/JzJnIh5a0q3Ml6rzT8UBbBZ4I9rXvdAE8n0o4=",
-        "owner": "SpreadZhao",
-        "repo": "NAW",
-        "rev": "3355a7a3413262d860f55f482ef447ac3302f567",
-        "type": "github"
-      },
-      "original": {
-        "owner": "SpreadZhao",
-        "repo": "NAW",
-        "type": "github"
-      }
-    },
     "nixos-best-practices-skill": {
       "flake": false,
       "locked": {
@@ -310,17 +289,19 @@
     },
     "personal-packages": {
       "inputs": {
-        "naw": "naw_2",
+        "naw": [
+          "naw"
+        ],
         "nixpkgs": [
           "nixpkgs"
         ]
       },
       "locked": {
-        "lastModified": 1796623476,
-        "narHash": "sha256-Ln/Ha+Ln4ueQrdmGY3SGbXWNNE3YauJxqfoDfESds/c=",
+        "lastModified": 1796625677,
+        "narHash": "sha256-QXTg3Cd5PEpYMQtkMBEHQZssirrrhAZhNjMDxIN1dQ0=",
         "owner": "SpreadZhao",
         "repo": "nix-packages",
-        "rev": "9cd0a2ae5af1b8087a89a2ad604d71dbde0a6a4f",
+        "rev": "d76fc39f3b83b4a117095fdca69e579293a41d83",
         "type": "github"
       },
       "original": {
@@ -415,11 +396,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796394161,
-        "narHash": "sha256-vej/DWEWpUH3AoSlXTrzQuXw8RZ2vhjl76iYcBhxQi0=",
+        "lastModified": 1796625677,
+        "narHash": "sha256-OAuGmtczApBQZwoDr+FFhCCwFOLN188WgtUWdc/BaHE=",
         "ref": "refs/heads/main",
-        "rev": "3b03128489e4052b18308b37bad47a415a170421",
-        "revCount": 20,
+        "rev": "468b0c92ef79d0c4d38b97ca57a168a1c3e8ba2a",
+        "revCount": 21,
         "submodules": true,
         "type": "git",
         "url": "https://github.com/SpreadZhao/spreadless"
