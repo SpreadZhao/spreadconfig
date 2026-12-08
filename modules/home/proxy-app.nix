@@ -1,17 +1,21 @@
 {
   host,
+  inputs,
   lib,
   pkgs,
   ...
 }:
 
+let
+  clashVerge = inputs.personal-packages.packages.${pkgs.stdenv.hostPlatform.system}.clash-verge-rev;
+in
 lib.mkIf host.profile.nixos.proxy.enable {
   home.packages = [
-    pkgs.clash-verge-rev
+    clashVerge
   ];
 
   xdg.autostart.entries = [
-    "${pkgs.clash-verge-rev}/share/applications/clash-verge.desktop"
+    "${clashVerge}/share/applications/clash-verge.desktop"
   ];
 
   xdg.mimeApps.defaultApplications."x-scheme-handler/clash" = "clash-verge.desktop";
