@@ -106,12 +106,14 @@
 
 (defmethod format-status-url :around ((status status-buffer))
   (let* ((page (buffer (window status)))
-         (url (url page)))
+         (url (url page))
+         (scheme (quri:uri-scheme url)))
     (spinneret:with-html
       (:nbutton :buffer status :callback-id "status-set-url"
                 :title (title page)
-                :text (:span :class (quri:uri-scheme url)
-                        (when (equal (quri:uri-scheme url) "http") "! ") (render-url url))
+                :text (:span :class scheme
+                        (when (equal scheme "http") "! ")
+                        (render-url url))
                 `(nyxt:set-url (buffer (window ,status)))))))
 
 (define-configuration status-buffer
@@ -124,6 +126,7 @@
             #url { padding: 0 4px; }
             #url button[data-message] span { display: none; }
             #url button[data-message]::before { content: attr(data-message); }
+            #url button[data-hover]::before { content: '→ ' attr(data-message); }
             #url button, #url > span:not(.loading), #modes, #modes button { font: inherit; }
             #modes { max-width: 40%; }
             #modes button { padding: 0 2px; }
@@ -133,7 +136,7 @@
            (theme:themed-css (theme *browser*)
              `("#url .https" :color ,theme:success-color)
              `("#url .http" :color ,theme:action-color)
-             `("#url button[data-message^='→']::before" :color ,theme:primary-color))))))
+             `("#url button[data-hover]::before" :color ,theme:primary-color))))))
 
 (define-configuration message-buffer
   ((height 0)))
@@ -148,33 +151,29 @@
     }, true);"
    :run-at :document-start))
 
-(defun status-message-text (html)
-  (let ((link (when (search "hovered-url-text" html)
-                (find "hovered-url-text" (plump:get-elements-by-tag-name (plump:parse html) "span")
-                      :key (lambda (node) (plump:attribute node "class")) :test #'equal))))
-    (if link
-        (str:concat "→ " (plump:text link))
-        (plump:decode-entities html))))
+(defun hovered-url (html)
+  (when (find #\< html)
+    (loop for link across (clss:select ".hovered-url-text" (plump:parse html))
+          return (plump:text link))))
 
 (defmethod ffi-print-message ((bar message-buffer) html)
   (when (and (window bar) (not (equal html "Ready.")))
-    (ffi-buffer-evaluate-javascript-async
-     (status-buffer (window bar))
-     (format nil
-       "(() => {
-          const button = document.querySelector('#url button');
-          if (!button) return;
-          const message = ~a;
-          clearTimeout(button.messageTimer);
-          if (!message) {
-            delete button.dataset.message;
-            return;
-          }
-          button.dataset.message = message;
-          if (!message.startsWith('→ ')) {
-            button.messageTimer = setTimeout(() => delete button.dataset.message, 3000);
-          }
-        })()" (cl-json:encode-json-to-string (status-message-text html))))))
+    (let ((link (hovered-url html)))
+      (ffi-buffer-evaluate-javascript-async
+       (status-buffer (window bar))
+       (format nil
+         "((message, hover) => {
+            const button = document.querySelector('#url button');
+            if (!button) return;
+            clearTimeout(button.messageTimer);
+            button.toggleAttribute('data-hover', hover);
+            if (message) button.dataset.message = message;
+            else delete button.dataset.message;
+            if (message && !hover) {
+              button.messageTimer = setTimeout(() => delete button.dataset.message, 3000);
+            }
+          })(~a, ~:[false~;true~])"
+         (cl-json:encode-json-to-string (or link (plump:decode-entities html))) link)))))
 
 ;;; Prompt
 
