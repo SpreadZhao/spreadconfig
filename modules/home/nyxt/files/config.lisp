@@ -233,6 +233,65 @@
               :title "Toggle tabs" :text "◧"
               `(toggle-tab-panel (window ,status)))))
 
+;; Cache each buffer's PNG so tab switches don't fetch the icon again.
+(defvar *tab-icons* (make-hash-table :weakness :key :synchronized t))
+
+(defun fetch-tab-icon (page)
+  (let ((src (ffi-buffer-evaluate-javascript
+              page
+              "(async () => {
+                 const icon = document.querySelector('link[rel~=icon i][href]:not([href=\"\"])');
+                 for (const src of new Set([icon?.href, location.origin + '/favicon.ico'])) {
+                   if (!/^(https?:|data:image|blob:)/i.test(src)) continue;
+                   const image = new Image();
+                   image.crossOrigin = 'anonymous';
+                   image.referrerPolicy = 'no-referrer';
+                   image.src = src;
+                   try {
+                     await image.decode();
+                     const canvas = document.createElement('canvas');
+                     canvas.width = canvas.height = 32;
+                     canvas.getContext('2d').drawImage(image, 0, 0, 32, 32);
+                     return canvas.toDataURL();
+                   } catch {}
+                 }
+                 return null;
+               })()")))
+    (when (and (stringp src) (uiop:string-prefix-p "data:image/png;base64," src))
+      src)))
+
+(defmethod on-signal-load-started :after ((page web-buffer) url)
+  (declare (ignore url))
+  (remhash page *tab-icons*))
+
+(defmethod on-signal-load-finished :after ((page web-buffer) url title)
+  (declare (ignore title))
+  (when (and (not (panel-buffer-p page))
+             (member (quri:uri-scheme url) '("http" "https") :test #'equal))
+    (alexandria:when-let ((src (fetch-tab-icon page)))
+      (when (quri:uri= url (url page))
+        (setf (gethash page *tab-icons*) src)
+        (dolist (window (window-list))
+          (alexandria:when-let* ((panel (tab-panel window))
+                                 (mode (find-mode panel 'nyxt/mode/buffer-listing:buffer-listing-mode)))
+            (nyxt/mode/buffer-listing::render-buffers mode)))))))
+
+(defmethod enable :after ((mode nyxt/mode/buffer-listing:buffer-listing-mode) &key)
+  (when (nyxt/mode/buffer-listing:buffer-listing-panel-p (buffer mode))
+    (let* ((listing (nyxt/mode/buffer-listing::listing mode))
+           (key (user-interface:item-key listing))
+           (row (user-interface:template listing)))
+      (setf (user-interface:item-key listing)
+            (lambda (page) (cons (gethash page *tab-icons*) (funcall key page)))
+            (user-interface:template listing)
+            (lambda (page)
+              (let ((li (funcall row page)))
+                (alexandria:when-let ((src (gethash page *tab-icons*)))
+                  (push (make-instance 'user-interface:element :tag :img
+                                       :attributes (list :src src :alt "" :draggable "false"))
+                        (user-interface:children (first (user-interface:children li)))))
+                li))))))
+
 (defmethod style :around ((panel nyxt/mode/buffer-listing:buffer-listing-panel))
   (str:concat (call-next-method) *ui-font-css*
    "body { padding: 0 !important; --grip-width: 6px; }
@@ -245,6 +304,7 @@
     }
     body ul.list a span:first-of-type { font: inherit; text-overflow: clip; }
     body ul.list > li > a { display: flex; align-items: center; gap: 4px; padding: 0 0 0 4px; }
+    ul.list a img { width: 16px; height: 16px; flex: none; object-fit: contain; }
     body ul.list button.close {
       top: 0; right: 0; width: var(--row-height); height: 100%;
       box-sizing: content-box; padding-right: var(--grip-width);
