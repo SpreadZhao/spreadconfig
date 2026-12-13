@@ -1,9 +1,19 @@
 { ... }: {
+  extraConfigLua = ''
+    require("lz.n").load({
+      "outline.nvim",
+      cmd = {
+        "Outline", "OutlineOpen", "OutlineClose", "OutlineFocus", "OutlineFocusCode",
+        "OutlineFocusOutline", "OutlineStatus", "OutlineFollow", "OutlineRefresh",
+      },
+      after = function() require("outline").setup({}) end,
+    })
+  '';
+
   plugins = {
     oil = {
       enable = true;
       settings = {
-        colums = [ "icon" ];
         delete_to_trash = true;
         cleanup_delay_ms = 10000;
       };
@@ -37,10 +47,17 @@
       };
       lazyLoad = {
         enable = true;
-        settings.event = "VimEnter";
+        settings.keys = [
+          {
+            __unkeyed-1 = "<leader>;";
+            __unkeyed-2.__raw = "function() require('flash').jump() end";
+            desc = "Jump to target";
+          }
+        ];
       };
     };
     fzf-lua = {
+      luaConfig.post = "require('fzf-lua').register_ui_select()";
       enable = true;
       settings = {
         winopts = {
@@ -52,17 +69,8 @@
         };
       };
       lazyLoad = {
-        enable = false;
-        settings.event = [ "LspAttach" ];
-      };
-    };
-    toggleterm = {
-      enable = true;
-      lazyLoad = {
         enable = true;
-        settings = {
-          cmd = "ToggleTerm";
-        };
+        settings.cmd = "FzfLua";
       };
     };
     tmux-navigator.enable = true;

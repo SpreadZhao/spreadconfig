@@ -18,7 +18,9 @@ logHighlightSrc:
       name = "log-highlight";
       src = logHighlightSrc;
     })
-    pkgs.vimPlugins.outline-nvim
-    pkgs.vimPlugins.quick-scope
+    {
+      plugin = pkgs.vimPlugins.outline-nvim;
+      optional = true;
+    }
   ];
 }

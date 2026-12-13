@@ -1,6 +1,16 @@
 { ... }: {
   keymaps = [
     {
+      action = "'";
+      key = "<leader>'";
+      mode = [
+        "n"
+        "x"
+        "o"
+      ];
+      options.desc = "Jump to mark line";
+    }
+    {
       action = "$";
       key = "'";
       mode = [
@@ -64,19 +74,7 @@
       };
     }
     {
-      action = {
-        __raw = "function()\n    require('flash').jump()\nend\n";
-      };
-      key = "<leader>;";
-      mode = "n";
-      options = {
-        desc = "Jump Code";
-      };
-    }
-    {
-      action = {
-        __raw = "function()\n    require('fzf-lua').files()\nend\n";
-      };
+      action = "<CMD>FzfLua files<CR>";
       key = "<leader>ff";
       mode = "n";
       options = {
@@ -84,9 +82,7 @@
       };
     }
     {
-      action = {
-        __raw = "function()\n    require('fzf-lua').buffers()\nend\n";
-      };
+      action = "<CMD>FzfLua buffers<CR>";
       key = "<leader>ge";
       mode = "n";
       options = {
@@ -94,9 +90,7 @@
       };
     }
     {
-      action = {
-        __raw = "function()\n    require('fzf-lua').oldfiles()\nend\n";
-      };
+      action = "<CMD>FzfLua oldfiles<CR>";
       key = "<leader>fh";
       mode = "n";
       options = {
@@ -104,9 +98,7 @@
       };
     }
     {
-      action = {
-        __raw = "function()\n    require('fzf-lua').tabs()\nend\n";
-      };
+      action = "<CMD>FzfLua tabs<CR>";
       key = "<leader>ft";
       mode = "n";
       options = {
@@ -114,9 +106,7 @@
       };
     }
     {
-      action = {
-        __raw = "function()\n    require('fzf-lua').keymaps()\nend\n";
-      };
+      action = "<CMD>FzfLua keymaps<CR>";
       key = "<leader>fk";
       mode = "n";
       options = {
@@ -124,9 +114,7 @@
       };
     }
     {
-      action = {
-        __raw = "function()\n    require('fzf-lua').live_grep({ resume = true })\nend\n";
-      };
+      action = "<CMD>FzfLua live_grep resume=true<CR>";
       key = "<leader>fe";
       mode = "n";
       options = {
@@ -134,9 +122,7 @@
       };
     }
     {
-      action = {
-        __raw = "function()\n    require('fzf-lua').helptags()\nend\n";
-      };
+      action = "<CMD>FzfLua helptags<CR>";
       key = "<leader>?";
       mode = "n";
       options = {
@@ -144,22 +130,11 @@
       };
     }
     {
-      action = {
-        __raw = "function()\n    require('fzf-lua').grep_visual()\nend\n";
-      };
+      action = "<CMD>FzfLua grep_visual<CR>";
       key = "<leader>fe";
       mode = "v";
       options = {
         desc = "Find Under Cursor";
-      };
-    }
-    {
-      action = "<CMD>ToggleTerm<CR>";
-      key = "<leader>tt";
-      mode = "n";
-      options = {
-        desc = "Toggle Term";
-        noremap = true;
       };
     }
     {

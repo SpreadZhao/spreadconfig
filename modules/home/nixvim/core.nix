@@ -75,7 +75,6 @@
     };
   };
   extraConfigLua = ''
-    require("outline").setup({})
     require("vim._core.ui2").enable({})
   '';
 

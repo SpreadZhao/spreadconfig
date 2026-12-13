@@ -65,6 +65,7 @@ for key, dir in pairs({ ["<C-h>"] = "-L", ["<C-j>"] = "-D", ["<C-k>"] = "-U", ["
 end
 vim.keymap.set("n", "q", "<cmd>qa!<cr>", { buffer = buf, silent = true })
 vim.keymap.set({ "n", "x", "o" }, "<leader>;", function()
+	require("lz.n").trigger_load("flash.nvim")
 	require("flash").jump()
 end, { buffer = buf, silent = true, desc = "Jump Code" })
 vim.api.nvim_create_autocmd("TermEnter", {

@@ -2,27 +2,15 @@
   lsp.onAttach = "require('spreadconfig.lsp.attach')(event)";
   lsp.keymaps = [
     {
-      key = "grn";
-      mode = [
-        "n"
-      ];
-      options = {
-        desc = "LSP: [R]e[n]ame";
-      };
-      lspBufAction = "rename";
-    }
-    {
       key = "gra";
       mode = [
         "n"
         "x"
       ];
       options = {
-        desc = "LSP: [G]oto Code [A]ction";
+        desc = "LSP: Code actions";
       };
-      action = {
-        __raw = "require('fzf-lua').lsp_code_actions";
-      };
+      action = "<CMD>FzfLua lsp_code_actions<CR>";
     }
     {
       key = "grr";
@@ -30,11 +18,9 @@
         "n"
       ];
       options = {
-        desc = "LSP: [G]oto [R]eferences";
+        desc = "LSP: References";
       };
-      action = {
-        __raw = "require('fzf-lua').lsp_references";
-      };
+      action = "<CMD>FzfLua lsp_references<CR>";
     }
     {
       key = "gri";
@@ -42,11 +28,9 @@
         "n"
       ];
       options = {
-        desc = "LSP: [G]oto [I]mplementation";
+        desc = "LSP: Implementations";
       };
-      action = {
-        __raw = "require('fzf-lua').lsp_implementations";
-      };
+      action = "<CMD>FzfLua lsp_implementations<CR>";
     }
     {
       key = "gd";
@@ -54,11 +38,9 @@
         "n"
       ];
       options = {
-        desc = "LSP: [G]oto [D]efinition";
+        desc = "LSP: Definition";
       };
-      action = {
-        __raw = "require('fzf-lua').lsp_definitions";
-      };
+      action = "<CMD>FzfLua lsp_definitions<CR>";
     }
     {
       key = "gD";
@@ -66,11 +48,9 @@
         "n"
       ];
       options = {
-        desc = "LSP: [G]oto [D]eclaration";
+        desc = "LSP: Declaration";
       };
-      action = {
-        __raw = "require('fzf-lua').lsp_declarations";
-      };
+      action = "<CMD>FzfLua lsp_declarations<CR>";
     }
     {
       key = "<leader>q";
@@ -78,21 +58,9 @@
         "n"
       ];
       options = {
-        desc = "LSP: questions";
+        desc = "LSP: Document diagnostics";
       };
-      action = {
-        __raw = "require('fzf-lua').diagnostics_document";
-      };
-    }
-    {
-      key = "<leader>d";
-      mode = [
-        "n"
-      ];
-      options = {
-        desc = "LSP: [D]ocumentation";
-      };
-      lspBufAction = "hover";
+      action = "<CMD>FzfLua diagnostics_document<CR>";
     }
     {
       key = "<leader>D";
@@ -100,7 +68,7 @@
         "n"
       ];
       options = {
-        desc = "LSP: [D]iagnos";
+        desc = "LSP: Show diagnostics";
       };
       action = {
         __raw = "vim.diagnostic.open_float";
