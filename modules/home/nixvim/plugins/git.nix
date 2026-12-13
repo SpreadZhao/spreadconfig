@@ -24,7 +24,10 @@
       };
       lazyLoad = {
         enable = true;
-        settings.event = "VimEnter";
+        settings.event = [
+          "BufReadPost"
+          "BufNewFile"
+        ];
       };
     };
     lazygit = {

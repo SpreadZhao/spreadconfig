@@ -1,4 +1,4 @@
-{ lib, ... }: {
+{ ... }: {
   plugins = {
     nvim-autopairs = {
       enable = true;
@@ -20,9 +20,7 @@
             "checkhealth"
             "help"
             "lspinfo"
-            "packer"
-            "TelescopePrompt"
-            "TelescopeResults"
+            "bigfile"
             "yaml"
           ];
         };
@@ -47,6 +45,7 @@
       folding.enable = true;
     };
     todo-comments = {
+      settings.highlight.exclude = [ "bigfile" ];
       enable = true;
       lazyLoad = {
         enable = true;
@@ -68,10 +67,4 @@
       };
     };
   };
-  extraConfigVim = lib.mkAfter ''
-    let g:qs_highlight_on_keys = ['f', 'F']
-    highlight QuickScopePrimary guifg='#ff0000' gui=bold,underline ctermfg=red cterm=bold,underline
-    highlight QuickScopeSecondary guifg='#00ff00' gui=underline ctermfg=yellow cterm=underline
-  '';
-
 }

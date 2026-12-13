@@ -43,6 +43,19 @@
   };
   autoCmd = [
     {
+      event = "BufReadPost";
+      callback.__raw = ''
+        function(event)
+          local lines = vim.api.nvim_buf_line_count(event.buf)
+          local bytes = vim.api.nvim_buf_get_offset(event.buf, lines)
+          if bytes > 1536 * 1024 or lines > 50000 or bytes > 1000 * lines then
+            vim.b[event.buf].completion = false
+            vim.cmd.setfiletype("bigfile")
+          end
+        end
+      '';
+    }
+    {
       event = "TextYankPost";
       group = "highlight-yank";
       callback.__raw = ''

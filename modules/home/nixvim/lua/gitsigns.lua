@@ -1,4 +1,7 @@
 return function(bufnr)
+	if vim.bo[bufnr].filetype == "bigfile" then
+		return false
+	end
 	local gitsigns = require("gitsigns")
 
 	local function map(mode, l, r, opts)
