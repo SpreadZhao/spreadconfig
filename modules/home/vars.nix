@@ -47,61 +47,49 @@ let
     if builtins.isAttrs value then builtins.mapAttrs (_: scaleFontSizes) value else scaleFontSize value;
 in
 {
-  _module.args = mutableFiles // {
-    scriptsDir = "${config.home.homeDirectory}/scripts";
+  _module.args =
+    mutableFiles
+    // lib.importJSON ./palette.json
+    // {
+      scriptsDir = "${config.home.homeDirectory}/scripts";
 
-    fontFallbacks = {
-      emoji = [ fontFamilies.emoji ];
-      monospace = [
-        fontFamilies.mono
-        "Noto Sans Mono CJK SC"
-        "Noto Sans Mono CJK HK"
-        "Noto Sans Mono CJK TC"
-        "Noto Sans Mono CJK JP"
-        "Noto Sans Mono CJK KR"
-        fontFamilies.nerdMono
-        fontFamilies.emoji
-      ];
-      sansSerif = [
-        fontFamilies.sans
-        "Noto Sans CJK SC"
-        "Noto Sans CJK HK"
-        "Noto Sans CJK TC"
-        "Noto Sans CJK JP"
-        "Noto Sans CJK KR"
-        fontFamilies.emoji
-      ];
-      serif = [
-        fontFamilies.serif
-        "Noto Serif CJK SC"
-        "Noto Serif CJK HK"
-        "Noto Serif CJK TC"
-        "Noto Serif CJK JP"
-        "Noto Serif CJK KR"
-        fontFamilies.emoji
-      ];
+      fontFallbacks = {
+        emoji = [ fontFamilies.emoji ];
+        monospace = [
+          fontFamilies.mono
+          "Noto Sans Mono CJK SC"
+          "Noto Sans Mono CJK HK"
+          "Noto Sans Mono CJK TC"
+          "Noto Sans Mono CJK JP"
+          "Noto Sans Mono CJK KR"
+          fontFamilies.nerdMono
+          fontFamilies.emoji
+        ];
+        sansSerif = [
+          fontFamilies.sans
+          "Noto Sans CJK SC"
+          "Noto Sans CJK HK"
+          "Noto Sans CJK TC"
+          "Noto Sans CJK JP"
+          "Noto Sans CJK KR"
+          fontFamilies.emoji
+        ];
+        serif = [
+          fontFamilies.serif
+          "Noto Serif CJK SC"
+          "Noto Serif CJK HK"
+          "Noto Serif CJK TC"
+          "Noto Serif CJK JP"
+          "Noto Serif CJK KR"
+          fontFamilies.emoji
+        ];
+      };
+      fontSizes = lib.recursiveUpdate (scaleFontSizes baseFontSizes) (hostHomeProfile.fontSizes or { });
+      theme_tranparent = "00000000";
+      theme_radius = "0";
+      inherit
+        projDir
+        fontFamilies
+        ;
     };
-    fontSizes = lib.recursiveUpdate (scaleFontSizes baseFontSizes) (hostHomeProfile.fontSizes or { });
-    theme_tranparent = "00000000";
-    theme_background = "000000";
-    theme_red = "bc3f3c";
-    theme_green = "6a9955";
-    theme_yellow = "e6e6aa";
-    theme_blue = "47a2ed";
-    theme_purple = "3181a7";
-    theme_magenta = "bc3f3c";
-    theme_cyan = "47ccb1";
-    theme_white = "d4d4d4";
-    theme_bright_background = "3a3a3a";
-    theme_bright_dark = "72737a";
-    theme_bright_red = "ff0000";
-    theme_bright_blue = "8cd7ff";
-    theme_bright_white = "ffffff";
-    theme_bright_yellow = "ffc66d";
-    theme_radius = "0";
-    inherit
-      projDir
-      fontFamilies
-      ;
-  };
 }

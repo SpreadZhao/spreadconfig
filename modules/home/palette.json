@@ -1,0 +1,17 @@
+{
+  "theme_background": "000000",
+  "theme_red": "bc3f3c",
+  "theme_green": "6a9955",
+  "theme_yellow": "e6e6aa",
+  "theme_blue": "47a2ed",
+  "theme_purple": "3181a7",
+  "theme_magenta": "bc3f3c",
+  "theme_cyan": "47ccb1",
+  "theme_white": "d4d4d4",
+  "theme_bright_background": "3a3a3a",
+  "theme_bright_dark": "72737a",
+  "theme_bright_red": "ff0000",
+  "theme_bright_blue": "8cd7ff",
+  "theme_bright_white": "ffffff",
+  "theme_bright_yellow": "ffc66d"
+}
