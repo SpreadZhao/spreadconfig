@@ -1,7 +1,20 @@
+;;; Browser
+
 (when (uiop:getenv "WAYLAND_DISPLAY")
   (setf (uiop:getenv "DISPLAY") "")
   (defmethod initialize-instance :after ((interface cef:interface) &key)
     (push "--ozone-platform=wayland" (cef:launch-options interface))))
+
+(define-configuration browser
+  ((search-engines
+    (cons (make-instance 'search-engine
+                         :name "Google"
+                         :shortcut "g"
+                         :control-url "https://www.google.com/search?q=~a")
+          %slot-value%))
+   (external-editor-program "footclient -a lick-foot -- nvim +let&l:wrap=1 --")))
+
+;;; Theme
 
 (defparameter *system-palette*
   (let ((cl-json:*json-identifier-name-to-lisp* #'string-upcase))
@@ -28,58 +41,7 @@
                    :action-color (system-color :theme_cyan)
                    :success-color (system-color :theme_green)
                    :highlight-color (system-color :theme_bright_yellow)
-                   :warning-color (system-color :theme_bright_red)))
-   (search-engines
-    (cons (make-instance 'search-engine
-                         :name "Google"
-                         :shortcut "g"
-                         :control-url "https://www.google.com/search?q=~a")
-          %slot-value%))
-   (external-editor-program "footclient -a lick-foot -- nvim +let&l:wrap=1 --")))
-
-(define-configuration buffer
-  ((style (str:concat %slot-value%
-                      "*, *::before, *::after { border-radius: 0 !important; }"))))
-
-(defmethod cef:set-corner-radius :around ((view cef:view) radius)
-  (declare (ignore radius))
-  (call-next-method view 0))
-
-(defun open-tab-panel (window)
-  (let ((panel (nyxt/mode/buffer-listing:add-buffer-listing-panel window)))
-    (setf (nyxt::width panel) (round (ffi-width window) 10))))
-
-(define-configuration window
-  ((window-set-buffer-hook
-    (hooks:once-on %slot-value% (window buffer)
-      (open-tab-panel window)))))
-
-(defun toggle-tab-panel (window)
-  (let ((panel (find-if (lambda (p)
-                          (and (typep p 'nyxt/mode/buffer-listing:buffer-listing-panel)
-                               (eq (side p) :left)))
-                        (panel-buffers window))))
-    (if panel
-        (progn
-          (setf (visible-p panel) (not (visible-p panel)))
-          (nyxt::apply-panel-geometry panel))
-        (open-tab-panel window))))
-
-(defmethod format-status-buttons :before ((status status-buffer))
-  (spinneret:with-html
-    (:nbutton :buffer status :callback-id "toggle-tabs" :id "toggle-tabs"
-              :title "Toggle tabs" :text "◧"
-              `(toggle-tab-panel (window ,status)))))
-
-(defmethod format-status-url :around ((status status-buffer))
-  (let* ((page (buffer (window status)))
-         (url (url page)))
-    (spinneret:with-html
-      (:nbutton :buffer status :callback-id "status-set-url"
-                :title (title page)
-                :text (:span :class (quri:uri-scheme url)
-                        (when (equal (quri:uri-scheme url) "http") "! ") (render-url url))
-                `(nyxt:set-url (buffer (window ,status)))))))
+                   :warning-color (system-color :theme_bright_red)))))
 
 (defparameter *ui-row-height* 20)
 
@@ -93,6 +55,60 @@
        font-size: 14pt;
        line-height: var(--row-height);
      }" *ui-row-height*))
+
+(define-configuration buffer
+  ((style (str:concat %slot-value%
+                      "*, *::before, *::after { border-radius: 0 !important; }"))))
+
+;;; Renderer
+
+(defmethod cef:add-listener :around
+    ((buffer web-buffer) (event (eql :did-redirect-navigation)) callback &key once-p)
+  ;; cl-cef reports both UI-thread navigations and IO-thread resource redirects here.
+  (call-next-method buffer event
+                    (lambda (view data)
+                      (when (cef:on-ui-thread-p)
+                        (funcall callback view data)))
+                    :once-p once-p))
+
+(defmethod cef:set-corner-radius :around ((view cef:view) radius)
+  (declare (ignore radius))
+  (call-next-method view 0))
+
+(defmethod ffi-buffer-set-insets :around ((status status-buffer) &key &allow-other-keys)
+  (call-next-method status :top 0 :left 0 :bottom 0 :right 0))
+
+(defmethod ffi-buffer-set-insets :around ((prompt prompt-buffer) &key &allow-other-keys)
+  (call-next-method prompt :top 0 :left 0 :bottom 0 :right 0))
+
+(defmethod ffi-buffer-set-insets :around
+    ((panel nyxt/mode/buffer-listing:buffer-listing-panel) &key &allow-other-keys)
+  (if (eq (side panel) :left)
+      (call-next-method panel :top 0 :left 0 :bottom 0 :right 0)
+      (call-next-method)))
+
+(defmethod ffi-window-set-viewport-frame :around ((window window) &key &allow-other-keys)
+  (call-next-method window :enabled-p nil :top 0 :left 0 :right 0 :bottom 0
+                    :corner-radius 0 :blur-radius 0))
+
+(defmethod ffi-buffer-set-safe-area-insets :around
+    ((page web-buffer) &key top (left 0) (bottom 0) (right 0))
+  (declare (ignore top))
+  (call-next-method page :top 0 :bottom bottom
+                    :left (if (= left 12) 0 left)
+                    :right (if (= right 12) 0 right)))
+
+;;; Status bar
+
+(defmethod format-status-url :around ((status status-buffer))
+  (let* ((page (buffer (window status)))
+         (url (url page)))
+    (spinneret:with-html
+      (:nbutton :buffer status :callback-id "status-set-url"
+                :title (title page)
+                :text (:span :class (quri:uri-scheme url)
+                        (when (equal (quri:uri-scheme url) "http") "! ") (render-url url))
+                `(nyxt:set-url (buffer (window ,status)))))))
 
 (define-configuration status-buffer
   ((show-tabs-p nil)
@@ -115,45 +131,8 @@
              `("#url .http" :color ,theme:action-color)
              `("#url button[data-message^='→']::before" :color ,theme:primary-color))))))
 
-(define-configuration prompt-buffer
-  ((style (str:concat %slot-value% *ui-font-css*
-           "body * { font-family: inherit !important; font-size: inherit !important; }
-            #prompt, #prompt-extra, #prompt-modes, #input, .source-name,
-            .suggestion-and-mark-count, .source-content, .source-content th {
-              line-height: var(--row-height);
-            }
-            #prompt-area, #input, .source-name, .source-content th, .source-content td {
-              height: var(--row-height);
-            }
-            #close-button button, .source-name button {
-              width: var(--row-height); height: var(--row-height);
-            }
-            #prompt-area { gap: 4px; padding: 0 4px; }
-            #input, .source-content th, .source-content td { padding: 0 4px; }
-            #suggestions, .source { padding: 0; }
-            .source + .source { margin-top: 0; }"
-           (theme:themed-css (theme *browser*)
-             `(".source-name, .source-content th" :color ,theme:heading-color)
-             `(".source-content td, #selection td" :color ,(system-color :theme_bright_white))
-             `("#selection td, .selected" :background-color ,theme:secondary-color))))))
-
-(defmethod ffi-buffer-set-insets :around ((status status-buffer) &key &allow-other-keys)
-  (call-next-method status :top 0 :left 0 :bottom 0 :right 0))
-
-(defmethod ffi-buffer-set-insets :around ((prompt prompt-buffer) &key &allow-other-keys)
-  (call-next-method prompt :top 0 :left 0 :bottom 0 :right 0))
-
 (define-configuration message-buffer
   ((height 0)))
-
-(defmethod cef:add-listener :around
-    ((buffer web-buffer) (event (eql :did-redirect-navigation)) callback &key once-p)
-  ;; cl-cef reports both UI-thread navigations and IO-thread resource redirects here.
-  (call-next-method buffer event
-                    (lambda (view data)
-                      (when (cef:on-ui-thread-p)
-                        (funcall callback view data)))
-                    :once-p once-p))
 
 (defmethod nyxt/renderer/cef::initialize-listeners :after ((buffer web-buffer))
   (cef:add-user-script
@@ -193,16 +172,57 @@
           }
         })()" (cl-json:encode-json-to-string (status-message-text html))))))
 
-(defmethod ffi-window-set-viewport-frame :around ((window window) &key &allow-other-keys)
-  (call-next-method window :enabled-p nil :top 0 :left 0 :right 0 :bottom 0
-                    :corner-radius 0 :blur-radius 0))
+;;; Prompt
 
-(defmethod ffi-buffer-set-safe-area-insets :around
-    ((page web-buffer) &key top (left 0) (bottom 0) (right 0))
-  (declare (ignore top))
-  (call-next-method page :top 0 :bottom bottom
-                    :left (if (= left 12) 0 left)
-                    :right (if (= right 12) 0 right)))
+(define-configuration prompt-buffer
+  ((style (str:concat %slot-value% *ui-font-css*
+           "body * { font-family: inherit !important; font-size: inherit !important; }
+            #prompt, #prompt-extra, #prompt-modes, #input, .source-name,
+            .suggestion-and-mark-count, .source-content, .source-content th {
+              line-height: var(--row-height);
+            }
+            #prompt-area, #input, .source-name, .source-content th, .source-content td {
+              height: var(--row-height);
+            }
+            #close-button button, .source-name button {
+              width: var(--row-height); height: var(--row-height);
+            }
+            #prompt-area { gap: 4px; padding: 0 4px; }
+            #input, .source-content th, .source-content td { padding: 0 4px; }
+            #suggestions, .source { padding: 0; }
+            .source + .source { margin-top: 0; }"
+           (theme:themed-css (theme *browser*)
+             `(".source-name, .source-content th" :color ,theme:heading-color)
+             `(".source-content td, #selection td" :color ,(system-color :theme_bright_white))
+             `("#selection td, .selected" :background-color ,theme:secondary-color))))))
+
+;;; Tab panel
+
+(defun open-tab-panel (window)
+  (let ((panel (nyxt/mode/buffer-listing:add-buffer-listing-panel window)))
+    (setf (nyxt::width panel) (round (ffi-width window) 10))))
+
+(define-configuration window
+  ((window-set-buffer-hook
+    (hooks:once-on %slot-value% (window buffer)
+      (open-tab-panel window)))))
+
+(defun toggle-tab-panel (window)
+  (let ((panel (find-if (lambda (p)
+                          (and (typep p 'nyxt/mode/buffer-listing:buffer-listing-panel)
+                               (eq (side p) :left)))
+                        (panel-buffers window))))
+    (if panel
+        (progn
+          (setf (visible-p panel) (not (visible-p panel)))
+          (nyxt::apply-panel-geometry panel))
+        (open-tab-panel window))))
+
+(defmethod format-status-buttons :before ((status status-buffer))
+  (spinneret:with-html
+    (:nbutton :buffer status :callback-id "toggle-tabs" :id "toggle-tabs"
+              :title "Toggle tabs" :text "◧"
+              `(toggle-tab-panel (window ,status)))))
 
 (defmethod style :around ((panel nyxt/mode/buffer-listing:buffer-listing-panel))
   (if (eq (side panel) :left)
@@ -227,12 +247,6 @@
          `("body ul.list > li.current > a, body ul.list > li:hover > a"
            :background-color ,theme:secondary-color :color ,theme:on-secondary-color)
          `("#tab-resizer:hover, #tab-resizer:active" :background ,theme:primary-color)))
-      (call-next-method)))
-
-(defmethod ffi-buffer-set-insets :around
-    ((panel nyxt/mode/buffer-listing:buffer-listing-panel) &key &allow-other-keys)
-  (if (eq (side panel) :left)
-      (call-next-method panel :top 0 :left 0 :bottom 0 :right 0)
       (call-next-method)))
 
 (defmethod on-signal-load-finished :after
