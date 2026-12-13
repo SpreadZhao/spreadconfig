@@ -208,25 +208,24 @@
 
 ;;; Tab panel
 
+(defun tab-panel (window)
+  (find-if #'nyxt/mode/buffer-listing:buffer-listing-panel-p (panel-buffers window)))
+
 (defun open-tab-panel (window)
-  (let ((panel (nyxt/mode/buffer-listing:add-buffer-listing-panel window)))
-    (setf (nyxt::width panel) (round (ffi-width window) 10))))
+  (setf (nyxt::width (nyxt/mode/buffer-listing:add-buffer-listing-panel window))
+        (round (ffi-width window) 10)))
 
 (define-configuration window
   ((window-set-buffer-hook
     (hooks:once-on %slot-value% (window buffer)
-      (open-tab-panel window)))))
+      (unless (tab-panel window) (open-tab-panel window))))))
 
 (defun toggle-tab-panel (window)
-  (let ((panel (find-if (lambda (p)
-                          (and (typep p 'nyxt/mode/buffer-listing:buffer-listing-panel)
-                               (eq (side p) :left)))
-                        (panel-buffers window))))
-    (if panel
-        (progn
-          (setf (visible-p panel) (not (visible-p panel)))
-          (nyxt::apply-panel-geometry panel))
-        (open-tab-panel window))))
+  (alexandria:if-let ((panel (tab-panel window)))
+    (progn
+      (setf (visible-p panel) (not (visible-p panel)))
+      (nyxt::apply-panel-geometry panel))
+    (open-tab-panel window)))
 
 (defmethod format-status-buttons :before ((status status-buffer))
   (spinneret:with-html
@@ -235,60 +234,79 @@
               `(toggle-tab-panel (window ,status)))))
 
 (defmethod style :around ((panel nyxt/mode/buffer-listing:buffer-listing-panel))
-  (if (eq (side panel) :left)
-      (str:concat (call-next-method) *ui-font-css*
-       "body { padding: 0 !important; }
-        body #nyxt-panel-header, ul.list a span:last-child, ul.list > li::after { display: none; }
-        body #nyxt-panel-content { inset: 0; padding-top: 0; }
-        body #nyxt-panel-content > :not(style) { margin-top: 0; }
-        #nyxt-panel-content ul.list { margin: 0; }
-        ul.list > li, ul.list > li > a, ul.list a span:first-of-type {
-          height: var(--row-height);
-        }
-        body ul.list a span:first-of-type { font: inherit; }
-        body ul.list > li > a { padding: 0 26px 0 4px; }
-        body ul.list button.close { top: 0; right: 6px; width: var(--row-height); height: 100%; }
-        #tab-resizer {
-          position: fixed; inset: 0 0 0 auto; width: 6px; z-index: 1;
-          cursor: col-resize; touch-action: none; user-select: none;
-        }"
-       (theme:themed-css (theme *browser*)
-         `("body ul.list > li > a" :color ,(system-color :theme_bright_dark))
-         `("body ul.list > li.current > a, body ul.list > li:hover > a"
-           :background-color ,theme:secondary-color :color ,theme:on-secondary-color)
-         `("#tab-resizer:hover, #tab-resizer:active" :background ,theme:primary-color)))
-      (call-next-method)))
+  (str:concat (call-next-method) *ui-font-css*
+   "body { padding: 0 !important; --grip-width: 6px; }
+    body #nyxt-panel-header, ul.list a span:last-child, ul.list > li::after { display: none; }
+    body #nyxt-panel-content { inset: 0; padding-top: 0; }
+    body #nyxt-panel-content > :not(style) { margin-top: 0; }
+    #nyxt-panel-content ul.list { margin: 0; }
+    ul.list > li, ul.list > li > a, ul.list a span:first-of-type {
+      height: var(--row-height);
+    }
+    body ul.list a span:first-of-type { font: inherit; text-overflow: clip; }
+    body ul.list > li > a { display: flex; align-items: center; gap: 4px; padding: 0 0 0 4px; }
+    body ul.list button.close {
+      top: 0; right: 0; width: var(--row-height); height: 100%;
+      box-sizing: content-box; padding-right: var(--grip-width);
+    }
+    #tab-resizer {
+      position: fixed; inset: 0 0 0 auto; width: var(--grip-width); z-index: 2;
+      cursor: col-resize; touch-action: none; user-select: none;
+    }
+    #tab-resizer.right-panel { inset: 0 auto 0 0; }
+    body:has(> #tab-resizer.right-panel) ul.list > li > a { padding-left: calc(4px + var(--grip-width)); }"
+   (theme:themed-css (theme *browser*)
+     `("body ul.list > li > a" :color ,(system-color :theme_bright_dark))
+     `("body ul.list > li.current > a, body ul.list > li:hover > a"
+       :background-color ,theme:secondary-color :color ,theme:on-secondary-color)
+     `("body ul.list button.close" :background-color ,theme:secondary-color)
+     `("#tab-resizer:hover, #tab-resizer:active" :background ,theme:primary-color))))
+
+(defun position-tab-resizer (panel)
+  (ffi-buffer-evaluate-javascript-async
+   panel
+   (format nil "document.getElementById('tab-resizer')?.classList.toggle('right-panel', ~:[false~;true~])"
+           (eq (side panel) :right))))
+
+(defmethod ffi-add-panel-buffer :after
+    ((window window) (panel nyxt/mode/buffer-listing:buffer-listing-panel) side width)
+  (declare (ignore side width))
+  (position-tab-resizer panel))
+
+(defun resize-tab-panel (panel)
+  (let ((width (ffi-buffer-evaluate-javascript panel "document.getElementById('tab-resizer')?.width")))
+    (when (integerp width)
+      (setf (nyxt::width panel) width))))
 
 (defmethod on-signal-load-finished :after
     ((panel nyxt/mode/buffer-listing:buffer-listing-panel) url title)
   (declare (ignore title))
-  (when (and (eq (side panel) :left) (equal (quri:uri-scheme url) "nyxt"))
-    (let ((resize-url
-            (nyxt::lisp-url
-             :buffer panel :id "resize-tabs"
-             :callback (lambda ()
-                         (let ((width (ffi-buffer-evaluate-javascript panel "window.tabWidth")))
-                           (when (integerp width)
-                             (setf (nyxt::width panel) width)))))))
-      (ffi-buffer-evaluate-javascript-async
-       panel
-       (format nil
-        "(() => {
-           const grip = document.createElement('div');
-           grip.id = 'tab-resizer';
-           document.body.append(grip);
-           let offset, timer;
-           grip.onpointerdown = e => {
-             if (e.button !== 0) return;
-             grip.setPointerCapture(e.pointerId);
-             offset = innerWidth - e.clientX;
-           };
-           grip.onpointermove = e => {
-             if (!grip.hasPointerCapture(e.pointerId)) return;
-             window.tabWidth = Math.round(e.clientX + offset);
-             timer ??= setTimeout(() => {
-               timer = null;
-               fetch('~a', {mode: 'no-cors'});
-             }, 32);
-           };
-         })()" (quri:render-uri resize-url))))))
+  (when (equal (quri:uri-scheme url) "nyxt")
+    (ffi-buffer-evaluate-javascript-async
+     panel
+     (format nil
+      "(() => {
+         const grip = document.createElement('div');
+         grip.id = 'tab-resizer';
+         document.body.append(grip);
+         const distance = e => grip.classList.contains('right-panel')
+           ? innerWidth - e.clientX : e.clientX;
+         let offset, timer;
+         grip.onpointerdown = e => {
+           if (e.button !== 0) return;
+           grip.setPointerCapture(e.pointerId);
+           offset = innerWidth - distance(e);
+         };
+         grip.onpointermove = e => {
+           if (!grip.hasPointerCapture(e.pointerId)) return;
+           grip.width = Math.round(distance(e) + offset);
+           timer ??= setTimeout(() => {
+             timer = null;
+             fetch('~a', {mode: 'no-cors'});
+           }, 32);
+         };
+       })()"
+      (quri:render-uri
+       (nyxt::lisp-url :buffer panel :id "resize-tabs"
+                       :callback (lambda () (resize-tab-panel panel))))))
+    (position-tab-resizer panel)))
