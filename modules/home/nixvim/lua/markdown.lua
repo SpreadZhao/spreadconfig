@@ -1,3 +1,5 @@
+local default_gx = vim.fn.maparg("gx", "n", false, true).callback
+
 return function()
 	local function decode_uri_path(path)
 		return path:gsub("%%(%x%x)", function(hex)
@@ -30,21 +32,15 @@ return function()
 					end
 				end
 
-				local opener
-				if vim.fn.has("mac") == 1 then
-					opener = "open"
-				elseif vim.fn.has("win32") == 1 then
-					opener = "explorer"
-				else
-					opener = "xdg-open"
+				local _, err = vim.ui.open(target)
+				if err then
+					vim.notify(err, vim.log.levels.ERROR)
 				end
-
-				vim.fn.jobstart({ opener, target }, { detach = true })
 				return
 			end
 		end
 
-		vim.cmd("normal! gx")
+		default_gx()
 	end
 
 	vim.keymap.set("n", "gx", open_markdown_link_under_cursor, {

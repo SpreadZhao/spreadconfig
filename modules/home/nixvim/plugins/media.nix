@@ -1,6 +1,18 @@
 { ... }: {
   plugins = {
     image = {
+      lazyLoad = {
+        enable = true;
+        settings.ft = [
+          "markdown"
+          "vimwiki"
+          "typst"
+          "norg"
+          "syslang"
+          "asciidoc"
+          "adoc"
+        ];
+      };
       enable = true;
       settings = {
         backend = "sixel";
@@ -22,11 +34,6 @@
               end
             '';
           };
-          typst.enabled = true;
-          neorg.enabled = true;
-          syslang.enabled = true;
-          html.enabled = false;
-          css.enabled = false;
         };
         max_height = 12;
         max_height_window_percentage = {
@@ -45,6 +52,10 @@
       };
     };
     render-markdown = {
+      lazyLoad = {
+        enable = true;
+        settings.ft = "markdown";
+      };
       enable = true;
     };
   };
