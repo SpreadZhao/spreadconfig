@@ -29,11 +29,12 @@ endpoint, `glm-api-key` credential and request flags.
 `--gemini_dir=<profile-root>`. The profile root follows Home Manager's
 `xdg.dataHome` and contains personal customizations in `config/` and application
 data in `antigravity-cli/`, including credentials, conversations, annotations
-and settings. The launcher exports `ANTIGRAVITY_GEMINI_DIR` for the title command.
-Launchers preserve the session's XDG paths for external tools. Antigravity's
-`antigravity/credential-user-scope` file remains in the shared XDG config directory.
-Each launcher sets `WSL_INTEROP=1` to store OAuth tokens in the profile's
-`antigravity-cli/antigravity-oauth-token` rather than the Secret Service keyring.
+and settings. Launchers preserve the session's XDG paths for external tools.
+Antigravity's `antigravity/credential-user-scope` file remains in the shared
+XDG config directory. Each launcher sets `WSL_INTEROP=1` to store OAuth tokens
+in the profile's `antigravity-cli/antigravity-oauth-token` rather than the
+Secret Service keyring, and `AGY_CLI_OSC94=on` so OSC 9;4 progress state
+renders in tmux window tabs via `pane_pb_state` and `pane_pb_progress`.
 The module registers `antigravity-remote-control-<profile>` user services,
 which run when the profile's OAuth token exists. Activation seeds
 `<profile-root>/antigravity-cli/settings.json` from
@@ -52,9 +53,9 @@ and activate again to re-seed it.
 
 Codex's colored status line shows the model and reasoning level, current
 directory, context usage, weekly limit, token usage and project name, in that
-order. Antigravity stacks a custom status line below its built-in bar showing
-the current directory, context window usage, 5-hour and weekly remaining quota
-for the active model group, and session token usage.
+order. Antigravity's built-in `usageIndicators` (`context`, `quota` and `reset`)
+show context window percentage, remaining model quota and quota reset time, and
+its `title` command sets the terminal title to the active conversation title.
 
 ## Notifications
 

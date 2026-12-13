@@ -26,10 +26,11 @@ let
       name = "agy-${profile}";
       text = ''
         export WSL_INTEROP=1
+        export AGY_CLI_OSC94=on
         umask 077
-        export ANTIGRAVITY_GEMINI_DIR="${config.xdg.dataHome}/antigravity/profiles/${profile}"
-        mkdir -p -- "$ANTIGRAVITY_GEMINI_DIR"
-        exec ${antigravityPackage}/bin/agy --gemini_dir="$ANTIGRAVITY_GEMINI_DIR" "$@"
+        gemini_dir="${config.xdg.dataHome}/antigravity/profiles/${profile}"
+        mkdir -p -- "$gemini_dir"
+        exec ${antigravityPackage}/bin/agy --gemini_dir="$gemini_dir" "$@"
       '';
       meta = {
         description = "Antigravity CLI with the ${profile} account profile";
