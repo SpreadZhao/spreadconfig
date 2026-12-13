@@ -25,20 +25,18 @@ return {
 	end,
 	kind_icon = function(ctx)
 		local icon = ctx.kind_icon
-		if vim.tbl_contains({ "Path" }, ctx.source_name) then
+		if ctx.source_name == "Path" then
 			local dev_icon, _ = require("nvim-web-devicons").get_icon(ctx.label)
 			if dev_icon then
 				icon = dev_icon
 			end
-		else
-			icon = require("lspkind").symbol_map[ctx.kind] or ""
 		end
 
 		return icon .. ctx.icon_gap
 	end,
 	kind_highlight = function(ctx)
 		local hl = ctx.kind_hl
-		if vim.tbl_contains({ "Path" }, ctx.source_name) then
+		if ctx.source_name == "Path" then
 			local dev_icon, dev_hl = require("nvim-web-devicons").get_icon(ctx.label)
 			if dev_icon then
 				hl = dev_hl
@@ -46,23 +44,14 @@ return {
 		end
 		return hl
 	end,
-	sources = function(ctx)
+	sources = function()
 		local success, node = pcall(vim.treesitter.get_node)
-		local common = { "buffer" }
 		if success and node and vim.tbl_contains({ "comment", "line_comment", "block_comment" }, node:type()) then
-			return common
+			return { "buffer" }
 		elseif vim.bo.filetype == "lua" then
-			return vim.list_extend({ "lsp", "path" }, common)
+			return { "lsp", "path", "buffer" }
 		else
-			return vim.list_extend({ "lsp", "path", "snippets" }, common)
+			return { "lsp", "path", "snippets", "buffer" }
 		end
-	end,
-	buffer_bufnrs = function()
-		return vim.tbl_filter(function(bufnr)
-			return vim.bo[bufnr].buftype == ""
-		end, vim.api.nvim_list_bufs())
-	end,
-	path_cwd = function(_)
-		return vim.fn.getcwd()
 	end,
 }

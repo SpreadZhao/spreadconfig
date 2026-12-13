@@ -2,7 +2,6 @@
   plugins = {
     blink-cmp = {
       enable = true;
-      setupLspCapabilities = true;
       settings = {
         keymap = {
           preset = "default";
@@ -19,27 +18,12 @@
           nerd_font_variant = "mono";
         };
         completion = {
-          accept.auto_brackets = {
-            override_brackets_for_filetypes = {
-              lua = [
-                "{"
-                "}"
-              ];
-              nix = [
-                "{"
-                "}"
-              ];
-            };
-          };
-          documentation = {
-            auto_show = false;
-            auto_show_delay_ms = 500;
-          };
+          accept.auto_brackets.blocked_filetypes = [ "nix" ];
           ghost_text = {
             enabled = true;
           };
           trigger = {
-            prefetch_on_insert = true;
+            prefetch_on_insert = false;
             show_on_backspace = true;
           };
           menu = {
@@ -74,19 +58,9 @@
         sources = {
           default.__raw = "require('spreadconfig.completion').sources";
           providers = {
-            buffer = {
-              score_offset = -7;
-              opts = {
-                get_bufnrs.__raw = "require('spreadconfig.completion').buffer_bufnrs";
-              };
-            };
-            # https://cmp.saghen.dev/configuration/sources.html#show-buffer-completions-with-lsp
-            lsp = {
-              fallbacks = [ ];
-            };
             path = {
               opts = {
-                get_cwd.__raw = "require('spreadconfig.completion').path_cwd";
+                get_cwd.__raw = "function() return vim.fn.getcwd() end";
               };
             };
           };
@@ -99,9 +73,6 @@
           "CmdlineEnter"
         ];
       };
-    };
-    lspkind = {
-      enable = true;
     };
   };
 
