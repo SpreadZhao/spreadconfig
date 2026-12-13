@@ -136,33 +136,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1796559327,
-        "narHash": "sha256-T30CGOk814LWb/h0Vmy8A/RoggNslMFJeYv797dGrWE=",
+        "lastModified": 1797161671,
+        "narHash": "sha256-B+4IahoqdJd0aFNv6Jc87yyjQN98zakJbwEfiAERJzU=",
         "owner": "SpreadZhao",
         "repo": "NAW",
-        "rev": "fd187bdd706b028b5afba7cc8ac830888f48e2c4",
+        "rev": "977b4a9898fff8e180a88643a08f2fc0febe5642",
         "type": "github"
       },
       "original": {
         "owner": "SpreadZhao",
         "repo": "NAW",
-        "type": "github"
-      }
-    },
-    "nixos-best-practices-skill": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1772846587,
-        "narHash": "sha256-jKdSnasUZcX1LBYBXu2bM3Cv6F/McgkByxvzwVire8w=",
-        "owner": "lihaoze123",
-        "repo": "my-claude-code",
-        "rev": "03a65e39a21137a5091738b79d3731ee83bda13a",
-        "type": "github"
-      },
-      "original": {
-        "owner": "lihaoze123",
-        "ref": "main",
-        "repo": "my-claude-code",
         "type": "github"
       }
     },
@@ -313,11 +296,11 @@
     "personal-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1797152875,
-        "narHash": "sha256-vOU4froHva9hhmoXksSLvAMKioqZYxVu7oPXuAEBD4U=",
+        "lastModified": 1797161671,
+        "narHash": "sha256-TKnYnijAecdXyeFP0YkZ89rks67bXkxbkRJisSARqdg=",
         "owner": "SpreadZhao",
         "repo": "personal-skills",
-        "rev": "7ceec0bc1317076b1d84ecfc172b053216cf28c5",
+        "rev": "06a8ba9b5930ad3f5efcd27838c30a112d477013",
         "type": "github"
       },
       "original": {
@@ -332,7 +315,6 @@
         "llm-agents": "llm-agents",
         "log-highlight": "log-highlight",
         "naw": "naw",
-        "nixos-best-practices-skill": "nixos-best-practices-skill",
         "nixos-hardware": "nixos-hardware",
         "nixpkgs": "nixpkgs_3",
         "nixvim": "nixvim",

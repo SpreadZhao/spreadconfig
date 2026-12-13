@@ -81,9 +81,12 @@ Native themes may also define application-specific colors.
 `nix develop` loads the maintenance shell with nixfmt, Statix, deadnix, ShellCheck,
 shfmt, Git, jq and ripgrep. The root `.envrc` loads it through nix-direnv.
 
-NAW supplies the `spreadconfig-nix` and `nixos-best-practices` workspace skills
-and generates the ignored agent instructions from `repoWorkspace.instructions`
-in `flake.nix`. Edit skill content in its source repository.
+NAW links `.agents/skills/spreadconfig-nix` and `.claude/skills/spreadconfig-nix`
+to the same skill. After publishing changes to
+[personal-skills](https://github.com/SpreadZhao/personal-skills/tree/main/skills/spreadconfig-nix),
+run `nix flake update personal-skills` here. Edit the shared text for
+`AGENTS.md`, `CLAUDE.md` and `GEMINI.md` in `flake.nix`. Reload the shell
+to refresh the links.
 
 Each software project supplies its own language toolchain through a devShell.
 [Nixvim](modules/home/nixvim/README.md) uses that environment for Go, Rust, C/C++
