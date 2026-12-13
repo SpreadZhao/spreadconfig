@@ -177,6 +177,13 @@
 
 ;;; Prompt
 
+(define-configuration nyxt/mode/prompt-buffer:prompt-buffer-mode
+  ((keyscheme-map
+    (define-keyscheme-map "prompt-buffer-mode" (list :import %slot-value%)
+      nyxt/keyscheme:cua
+      '("C-n" nyxt/mode/prompt-buffer:next-suggestion
+        "C-p" nyxt/mode/prompt-buffer:previous-suggestion)))))
+
 (define-configuration prompt-buffer
   ((style (str:concat %slot-value% *ui-font-css*
            "body * { font-family: inherit !important; font-size: inherit !important; }
