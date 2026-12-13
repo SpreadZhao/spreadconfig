@@ -60,14 +60,16 @@ Current examples:
   `wayland.windowManager.dwl` options. Each host uses kanshi to configure
   output scale, mode and position. Zephyrus sets
   `wayland.windowManager.dwl.tabletRules` in `home/gaomon-tablet.nix`.
-- Qutebrowser loads `files/host.py` after shared settings and before the theme.
-  Zephyrus also selects its Intel Vulkan package in its Home Manager module.
 - Psst uses `services.gpg-agent.pinentry.package`. Zephyrus sets
   `ZED_DEVICE_ID=46a6` on the gpg-agent and Psst Polkit services to select Intel.
   Directly running the Psst binaries does not force a GPU.
 
-Keep qutebrowser's `autoconfig.yml` application-managed and its quickmarks linked
-to Password Store. Do not replace the entire configuration directory.
+Nyxt opens web links and HTML files by default. Home Manager links
+`~/.config/nyxt/config.lisp` to `modules/home/nyxt/files/config.lisp`.
+Nyxt and the Home Manager modules share `modules/home/palette.json`.
+Chromium runs the Playwright MCP Bridge. Home Manager can initialize
+[bookmarks for both browsers](password-store.md#initial-browser-bookmarks)
+from the private store.
 
 ## dwl session
 
@@ -131,8 +133,8 @@ for `modkey`, `rootcolor`, `colors`, `fonts`, `barHpad`, `statusRpad`, `rules`,
 `finalPackage` is the configured package.
 
 `start_floating_foot.sh` belongs to Foot and is installed under `~/scripts/util`.
-It accepts one shell-command string and opens a `lick-foot` window. Qutebrowser
-and the zsh `ff` alias use it. `fzf-popup` lives under `~/scripts/util/bin`
+It accepts one shell-command string and opens a `lick-foot` window. The zsh
+`ff` alias uses it. `fzf-popup` lives under `~/scripts/util/bin`
 (`modules/home/fzf/scripts/util/bin/fzf-popup`), runs `fzf` over stdin in a
 `lick-foot` window, and returns the selected rows and exit status. Clipboard
 history, tmux session attach and notification history use it. Both scripts share

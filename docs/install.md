@@ -1,8 +1,8 @@
 # Install NixOS
 
-The order is: prepare the disk and checkout, initialize SOPS, install NixOS,
-then restore Password Store after login. A final manual activation generates
-browser bookmarks from the private store.
+Prepare the disk and checkout, initialize SOPS, install NixOS, then restore
+Password Store after login. If the store contains bookmarks, activate the
+configuration again before opening Nyxt or Chromium.
 
 These instructions use the repository's `spreadzhao` account and fixed paths.
 For a fork, replace the user, paths and credentials before installing. SOPS
@@ -260,9 +260,9 @@ If either check fails, inspect SOPS activation, network access and environment
 variables before continuing. No additional `gh auth login` is needed.
 
 Follow [Password Store](password-store.md) to clone the store, import the GPG
-identity, start Secret Service and back up any conflicting quickmarks file.
-Then [build and manually activate](../README.md#build-and-apply) again to generate
-Chromium's bookmark policy. A build alone does not refresh bookmarks.
+identity and start Secret Service. To import bookmarks, check the bookmark
+file permissions and [build and manually activate](../README.md#build-and-apply)
+again before opening Nyxt or Chromium.
 
 Configure Fcitx5, proxy subscriptions and application logins as needed. Commit
 host and disk configuration changes for recovery; keep plaintext identities

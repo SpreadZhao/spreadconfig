@@ -65,30 +65,39 @@ If Git ignores `secret_service/`, cloning will not restore application
 credentials stored there. Restore that directory's encrypted backup and its
 `.properties` metadata separately.
 
-## Shared browser bookmarks
+## Initial browser bookmarks
 
-Home Manager links `~/.config/qutebrowser/quickmarks` to
-`~/.password-store/qutebrowser/qutebrowser_quickmarks`. Qutebrowser reads and
-writes this file directly. Before activation, quit qutebrowser and back up any
-regular file occupying the link path, even if it is empty:
+Restore `~/.password-store/bookmarks/bookmarks.json` before opening either browser.
+Keep this plaintext file private. After cloning, set the directory mode to `700`
+and the file mode to `600`.
 
-```sh
-if [ -f ~/.config/qutebrowser/quickmarks ] && [ ! -L ~/.config/qutebrowser/quickmarks ]; then
-  mv ~/.config/qutebrowser/quickmarks \
-    ~/.config/qutebrowser/quickmarks.before-spreadconfig."$(date +%Y%m%d-%H%M%S)"
-fi
+```json
+{
+  "version": 1,
+  "bookmarks": [
+    {
+      "title": "Nix manual",
+      "url": "https://nix.dev/manual/nix/",
+      "tags": ["nix", "reference"],
+      "path": "Development/Manuals",
+      "description": "Nix command reference",
+      "createdAt": "2026-01-01T00:00:00Z"
+    }
+  ]
+}
 ```
 
-Do not overwrite the private store's bookmarks. A correct existing link needs
-no action. The `m` and `M` bindings save quickmarks; use `:save quickmark-manager`
-to flush edits before activating.
+Each entry requires a title and URL. Nyxt uses tags and descriptions. Chromium
+splits `path` on slashes to create folders under the bookmarks bar. An empty or
+omitted path puts the link on the bar. Both browsers use `createdAt` if present.
+Include a time zone in this timestamp. The importer ignores optional `id` fields.
 
-System activation, including boot, converts quickmarks into Chromium's
-read-only policy at `/etc/chromium/policies/managed/qutebrowser-bookmarks.json`.
-Builds do not read bookmark contents or refresh that policy. A missing source is
-skipped, an empty source clears the managed bookmarks, and conversion failure
-keeps the previous policy. The converter leaves the source unchanged.
+Set `spreadconfig.bookmarks.source` in the host configuration to an absolute
+path string to use a different file, or to `null` to disable initialization.
+Nix builds never read the file.
 
-Edit bookmarks in qutebrowser and sync the private repository normally. After
-restoring it on a new machine, [build and manually activate](../README.md#build-and-apply)
-once more to generate Chromium's policy.
+[Activate the configuration](../README.md#build-and-apply) after restoring the
+file. Home Manager creates `~/.local/share/nyxt/bookmarks.lisp` if missing and
+`~/.config/chromium/Default/Bookmarks` for a fresh Chromium profile. A missing
+source skips initialization. Each browser manages its own copy, and subsequent
+activations leave existing files alone.

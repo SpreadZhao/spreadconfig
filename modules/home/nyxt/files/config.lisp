@@ -1,0 +1,270 @@
+(when (uiop:getenv "WAYLAND_DISPLAY")
+  (setf (uiop:getenv "DISPLAY") "")
+  (defmethod initialize-instance :after ((interface cef:interface) &key)
+    (push "--ozone-platform=wayland" (cef:launch-options interface))))
+
+(defparameter *system-palette*
+  (let ((cl-json:*json-identifier-name-to-lisp* #'string-upcase))
+    (cl-json:decode-json-from-string
+     (uiop:read-file-string (merge-pathnames "../../palette.json" *load-truename*)))))
+
+(defun system-color (key)
+  (str:concat "#" (or (cdr (assoc key *system-palette*))
+                      (error "Unknown palette color ~a" key))))
+
+(define-configuration browser
+  ((theme
+    (make-instance 'theme:theme
+                   :background-color (system-color :theme_background)
+                   :background-color- (system-color :theme_bright_background)
+                   :surface-color (system-color :theme_background)
+                   :on-background-color (system-color :theme_white)
+                   :primary-color (system-color :theme_blue)
+                   :primary-color+ (system-color :theme_bright_blue)
+                   :heading-color (system-color :theme_yellow)
+                   :secondary-color (system-color :theme_bright_background)
+                   :on-secondary-color (system-color :theme_white)
+                   :button-color (system-color :theme_bright_background)
+                   :action-color (system-color :theme_cyan)
+                   :success-color (system-color :theme_green)
+                   :highlight-color (system-color :theme_bright_yellow)
+                   :warning-color (system-color :theme_bright_red)))
+   (search-engines
+    (cons (make-instance 'search-engine
+                         :name "Google"
+                         :shortcut "g"
+                         :control-url "https://www.google.com/search?q=~a")
+          %slot-value%))
+   (external-editor-program "footclient -a lick-foot -- nvim +let&l:wrap=1 --")))
+
+(define-configuration buffer
+  ((style (str:concat %slot-value%
+                      "*, *::before, *::after { border-radius: 0 !important; }"))))
+
+(defmethod cef:set-corner-radius :around ((view cef:view) radius)
+  (declare (ignore radius))
+  (call-next-method view 0))
+
+(defun open-tab-panel (window)
+  (let ((panel (nyxt/mode/buffer-listing:add-buffer-listing-panel window)))
+    (setf (nyxt::width panel) (round (ffi-width window) 10))))
+
+(define-configuration window
+  ((window-set-buffer-hook
+    (hooks:once-on %slot-value% (window buffer)
+      (open-tab-panel window)))))
+
+(defun toggle-tab-panel (window)
+  (let ((panel (find-if (lambda (p)
+                          (and (typep p 'nyxt/mode/buffer-listing:buffer-listing-panel)
+                               (eq (side p) :left)))
+                        (panel-buffers window))))
+    (if panel
+        (progn
+          (setf (visible-p panel) (not (visible-p panel)))
+          (nyxt::apply-panel-geometry panel))
+        (open-tab-panel window))))
+
+(defmethod format-status-buttons :before ((status status-buffer))
+  (spinneret:with-html
+    (:nbutton :buffer status :callback-id "toggle-tabs" :id "toggle-tabs"
+              :title "Toggle tabs" :text "◧"
+              `(toggle-tab-panel (window ,status)))))
+
+(defmethod format-status-url :around ((status status-buffer))
+  (let* ((page (buffer (window status)))
+         (url (url page)))
+    (spinneret:with-html
+      (:nbutton :buffer status :callback-id "status-set-url"
+                :title (title page)
+                :text (:span :class (quri:uri-scheme url)
+                        (when (equal (quri:uri-scheme url) "http") "! ") (render-url url))
+                `(nyxt:set-url (buffer (window ,status)))))))
+
+(defparameter *ui-row-height* 20)
+
+(defparameter *ui-font-css*
+  (format nil
+    "body {
+       --row-height: ~dpx;
+       font-family: 'Noto Sans', 'Noto Sans CJK SC', 'Noto Sans CJK TC',
+                    'Noto Sans CJK JP', 'Noto Sans CJK KR', 'Symbols Nerd Font Mono',
+                    'Noto Color Emoji', sans-serif;
+       font-size: 14pt;
+       line-height: var(--row-height);
+     }" *ui-row-height*))
+
+(define-configuration status-buffer
+  ((show-tabs-p nil)
+   (height *ui-row-height*)
+   (style (str:concat %slot-value% *ui-font-css*
+           "#container, #controls, #buffers, #url, #url button, #modes, #modes button,
+            #controls button, #new-buffer { height: 100%; }
+            #container, #controls, #buffers, #url { gap: 0; padding: 0; }
+            #url { padding: 0 4px; }
+            #url button[data-message] span { display: none; }
+            #url button[data-message]::before { content: attr(data-message); }
+            #url button, #url > span:not(.loading), #modes, #modes button { font: inherit; }
+            #modes { max-width: 40%; }
+            #modes button { padding: 0 2px; }
+            #controls button, #new-buffer { width: var(--row-height); }
+            #controls svg, #new-buffer svg { height: 100%; transform: none; }
+            #modes .mode-delta { transform: scaleY(0.65); }"
+           (theme:themed-css (theme *browser*)
+             `("#url .https" :color ,theme:success-color)
+             `("#url .http" :color ,theme:action-color)
+             `("#url button[data-message^='→']::before" :color ,theme:primary-color))))))
+
+(define-configuration prompt-buffer
+  ((style (str:concat %slot-value% *ui-font-css*
+           "body * { font-family: inherit !important; font-size: inherit !important; }
+            #prompt, #prompt-extra, #prompt-modes, #input, .source-name,
+            .suggestion-and-mark-count, .source-content, .source-content th {
+              line-height: var(--row-height);
+            }
+            #prompt-area, #input, .source-name, .source-content th, .source-content td {
+              height: var(--row-height);
+            }
+            #close-button button, .source-name button {
+              width: var(--row-height); height: var(--row-height);
+            }
+            #prompt-area { gap: 4px; padding: 0 4px; }
+            #input, .source-content th, .source-content td { padding: 0 4px; }
+            #suggestions, .source { padding: 0; }
+            .source + .source { margin-top: 0; }"
+           (theme:themed-css (theme *browser*)
+             `(".source-name, .source-content th" :color ,theme:heading-color)
+             `(".source-content td, #selection td" :color ,(system-color :theme_bright_white))
+             `("#selection td, .selected" :background-color ,theme:secondary-color))))))
+
+(defmethod ffi-buffer-set-insets :around ((status status-buffer) &key &allow-other-keys)
+  (call-next-method status :top 0 :left 0 :bottom 0 :right 0))
+
+(defmethod ffi-buffer-set-insets :around ((prompt prompt-buffer) &key &allow-other-keys)
+  (call-next-method prompt :top 0 :left 0 :bottom 0 :right 0))
+
+(define-configuration message-buffer
+  ((height 0)))
+
+(defmethod cef:add-listener :around
+    ((buffer web-buffer) (event (eql :did-redirect-navigation)) callback &key once-p)
+  ;; cl-cef reports both UI-thread navigations and IO-thread resource redirects here.
+  (call-next-method buffer event
+                    (lambda (view data)
+                      (when (cef:on-ui-thread-p)
+                        (funcall callback view data)))
+                    :once-p once-p))
+
+(defmethod nyxt/renderer/cef::initialize-listeners :after ((buffer web-buffer))
+  (cef:add-user-script
+   (cef:web-contents buffer)
+   "document.addEventListener('mouseout', event => {
+      const links = 'a[href], area[href]';
+      if (!event.target.closest(links) || event.relatedTarget?.closest?.(links)) return;
+      window.cefQuery({request: JSON.stringify({kind: 'hover', url: ''})});
+    }, true);"
+   :run-at :document-start))
+
+(defun status-message-text (html)
+  (let ((link (when (search "hovered-url-text" html)
+                (find "hovered-url-text" (plump:get-elements-by-tag-name (plump:parse html) "span")
+                      :key (lambda (node) (plump:attribute node "class")) :test #'equal))))
+    (if link
+        (str:concat "→ " (plump:text link))
+        (plump:decode-entities html))))
+
+(defmethod ffi-print-message ((bar message-buffer) html)
+  (when (and (window bar) (not (equal html "Ready.")))
+    (ffi-buffer-evaluate-javascript-async
+     (status-buffer (window bar))
+     (format nil
+       "(() => {
+          const button = document.querySelector('#url button');
+          if (!button) return;
+          const message = ~a;
+          clearTimeout(button.messageTimer);
+          if (!message) {
+            delete button.dataset.message;
+            return;
+          }
+          button.dataset.message = message;
+          if (!message.startsWith('→ ')) {
+            button.messageTimer = setTimeout(() => delete button.dataset.message, 3000);
+          }
+        })()" (cl-json:encode-json-to-string (status-message-text html))))))
+
+(defmethod ffi-window-set-viewport-frame :around ((window window) &key &allow-other-keys)
+  (call-next-method window :enabled-p nil :top 0 :left 0 :right 0 :bottom 0
+                    :corner-radius 0 :blur-radius 0))
+
+(defmethod ffi-buffer-set-safe-area-insets :around
+    ((page web-buffer) &key top (left 0) (bottom 0) (right 0))
+  (declare (ignore top))
+  (call-next-method page :top 0 :bottom bottom
+                    :left (if (= left 12) 0 left)
+                    :right (if (= right 12) 0 right)))
+
+(defmethod style :around ((panel nyxt/mode/buffer-listing:buffer-listing-panel))
+  (if (eq (side panel) :left)
+      (str:concat (call-next-method) *ui-font-css*
+       "body { padding: 0 !important; }
+        body #nyxt-panel-header, ul.list a span:last-child, ul.list > li::after { display: none; }
+        body #nyxt-panel-content { inset: 0; padding-top: 0; }
+        body #nyxt-panel-content > :not(style) { margin-top: 0; }
+        #nyxt-panel-content ul.list { margin: 0; }
+        ul.list > li, ul.list > li > a, ul.list a span:first-of-type {
+          height: var(--row-height);
+        }
+        body ul.list a span:first-of-type { font: inherit; }
+        body ul.list > li > a { padding: 0 26px 0 4px; }
+        body ul.list button.close { top: 0; right: 6px; width: var(--row-height); height: 100%; }
+        #tab-resizer {
+          position: fixed; inset: 0 0 0 auto; width: 6px; z-index: 1;
+          cursor: col-resize; touch-action: none; user-select: none;
+        }"
+       (theme:themed-css (theme *browser*)
+         `("body ul.list > li > a" :color ,(system-color :theme_bright_dark))
+         `("body ul.list > li.current > a, body ul.list > li:hover > a"
+           :background-color ,theme:secondary-color :color ,theme:on-secondary-color)
+         `("#tab-resizer:hover, #tab-resizer:active" :background ,theme:primary-color)))
+      (call-next-method)))
+
+(defmethod ffi-buffer-set-insets :around
+    ((panel nyxt/mode/buffer-listing:buffer-listing-panel) &key &allow-other-keys)
+  (if (eq (side panel) :left)
+      (call-next-method panel :top 0 :left 0 :bottom 0 :right 0)
+      (call-next-method)))
+
+(defmethod on-signal-load-finished :after
+    ((panel nyxt/mode/buffer-listing:buffer-listing-panel) url title)
+  (declare (ignore title))
+  (when (and (eq (side panel) :left) (equal (quri:uri-scheme url) "nyxt"))
+    (let ((resize-url
+            (nyxt::lisp-url
+             :buffer panel :id "resize-tabs"
+             :callback (lambda ()
+                         (let ((width (ffi-buffer-evaluate-javascript panel "window.tabWidth")))
+                           (when (integerp width)
+                             (setf (nyxt::width panel) width)))))))
+      (ffi-buffer-evaluate-javascript-async
+       panel
+       (format nil
+        "(() => {
+           const grip = document.createElement('div');
+           grip.id = 'tab-resizer';
+           document.body.append(grip);
+           let offset, timer;
+           grip.onpointerdown = e => {
+             if (e.button !== 0) return;
+             grip.setPointerCapture(e.pointerId);
+             offset = innerWidth - e.clientX;
+           };
+           grip.onpointermove = e => {
+             if (!grip.hasPointerCapture(e.pointerId)) return;
+             window.tabWidth = Math.round(e.clientX + offset);
+             timer ??= setTimeout(() => {
+               timer = null;
+               fetch('~a', {mode: 'no-cors'});
+             }, 32);
+           };
+         })()" (quri:render-uri resize-url))))))
