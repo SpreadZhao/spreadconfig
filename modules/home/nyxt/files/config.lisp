@@ -76,27 +76,31 @@
   (call-next-method view 0))
 
 (defmethod ffi-buffer-set-insets :around ((status status-buffer) &key &allow-other-keys)
-  (call-next-method status :top 0 :left 0 :bottom 0 :right 0))
+  (call-next-method status))
 
 (defmethod ffi-buffer-set-insets :around ((prompt prompt-buffer) &key &allow-other-keys)
-  (call-next-method prompt :top 0 :left 0 :bottom 0 :right 0))
+  (call-next-method prompt))
 
 (defmethod ffi-buffer-set-insets :around
     ((panel nyxt/mode/buffer-listing:buffer-listing-panel) &key &allow-other-keys)
-  (if (eq (side panel) :left)
-      (call-next-method panel :top 0 :left 0 :bottom 0 :right 0)
-      (call-next-method)))
+  (call-next-method panel))
 
 (defmethod ffi-window-set-viewport-frame :around ((window window) &key &allow-other-keys)
   (call-next-method window :enabled-p nil :top 0 :left 0 :right 0 :bottom 0
                     :corner-radius 0 :blur-radius 0))
 
 (defmethod ffi-buffer-set-safe-area-insets :around
-    ((page web-buffer) &key top (left 0) (bottom 0) (right 0))
+    ((page web-buffer) &key (left 0) (bottom 0) (right 0) &allow-other-keys)
+  (multiple-value-bind (left-p right-p)
+      (alexandria:when-let ((window (window page))) (nyxt::page-adjacent-sides window))
+    (call-next-method page :bottom bottom
+                      :left (if left-p left 0)
+                      :right (if right-p right 0))))
+
+;; CEF also publishes the top inset when navigation finishes.
+(defmethod nyxt/renderer/cef::publish-safe-area-top :around ((page web-buffer) top)
   (declare (ignore top))
-  (call-next-method page :top 0 :bottom bottom
-                    :left (if (= left 12) 0 left)
-                    :right (if (= right 12) 0 right)))
+  (call-next-method page 0))
 
 ;;; Status bar
 
