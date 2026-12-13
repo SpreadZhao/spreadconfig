@@ -2,7 +2,8 @@
   plugins = {
     lualine = {
       enable = true;
-      luaConfig.post = "require('spreadconfig.statusline')()";
+      callSetup = false;
+      luaConfig.content = "require('spreadconfig.statusline')()";
       lazyLoad = {
         enable = true;
         settings.event = "VimEnter";

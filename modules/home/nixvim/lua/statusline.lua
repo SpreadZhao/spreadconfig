@@ -58,7 +58,7 @@ return function()
 			theme = theme,
 			component_separators = "",
 			section_separators = "",
-			disabled_filetypes = { "oil", "alpha", "dashboard", "NvimTree", "Outline" },
+			disabled_filetypes = { "oil", "Outline" },
 		},
 		sections = {
 			lualine_a = {
@@ -83,6 +83,12 @@ return function()
 				},
 				{
 					"diff",
+					source = function()
+						local signs = vim.b.gitsigns_status_dict
+						if signs then
+							return { added = signs.added, modified = signs.changed, removed = signs.removed }
+						end
+					end,
 					fmt = function(str)
 						return fmt(str, true)
 					end,
@@ -91,14 +97,14 @@ return function()
 				},
 				{
 					"diagnostics",
-					source = { "nvim" },
+					sources = { "nvim_diagnostic" },
 					sections = { "error" },
 					diagnostics_color = { error = { bg = colors.red, fg = colors.black } },
 					padding = 0,
 				},
 				{
 					"diagnostics",
-					source = { "nvim" },
+					sources = { "nvim_diagnostic" },
 					sections = { "warn" },
 					diagnostics_color = { warn = { bg = colors.orange, fg = colors.black } },
 					padding = 0,
