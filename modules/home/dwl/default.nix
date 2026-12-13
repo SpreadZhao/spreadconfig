@@ -196,6 +196,8 @@ in
     home.packages = [
       dwlSession
       pkgs.wlopm
+      pkgs.wlrctl
+      pkgs.wtype
     ];
     xdg.desktopEntries.lock_policy = {
       name = "Screen Timeout";
