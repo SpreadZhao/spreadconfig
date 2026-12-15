@@ -1,8 +1,11 @@
 ;;; Browser
 
 (when (uiop:getenv "WAYLAND_DISPLAY")
-  (setf (uiop:getenv "DISPLAY") "")
-  (defmethod initialize-instance :after ((interface cef:interface) &key)
+  (setf (uiop:getenv "DISPLAY") ""))
+
+(defmethod initialize-instance :after ((interface cef:interface) &key)
+  (push "--password-store=basic" (cef:launch-options interface))
+  (when (uiop:getenv "WAYLAND_DISPLAY")
     (push "--ozone-platform=wayland" (cef:launch-options interface))))
 
 (define-configuration browser

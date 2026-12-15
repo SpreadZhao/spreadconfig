@@ -78,11 +78,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797138132,
-        "narHash": "sha256-Pxvay1c8AFqkWxksNkV3MF1vt8HlNSbP+hqBeVnub4U=",
+        "lastModified": 1797319809,
+        "narHash": "sha256-T/W6s4fheYYbXMl5tEBDze285vLfC+EenwV7xyW8bRU=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "e07373d2912055ee814b53067971ab098ac153d6",
+        "rev": "e2161c597c8ffcb518c28dd47bbd16db28a7cc9c",
         "type": "github"
       },
       "original": {
@@ -100,11 +100,11 @@
         "systems": "systems"
       },
       "locked": {
-        "lastModified": 1797151152,
-        "narHash": "sha256-UImoV5FV4aukterQMq4jKYE2kC90qw8UqGq39qScArc=",
+        "lastModified": 1797237067,
+        "narHash": "sha256-dmCAOMO3WN0O1I0+2/avADdnbEGOLUbAqL8GPfSUIRY=",
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "74eb504725e496cc94f6b8d9092ec09bda4a009e",
+        "rev": "92ed3c3ffc6ce4331415c5167b7f84068b9a4d46",
         "type": "github"
       },
       "original": {
@@ -280,11 +280,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797154700,
-        "narHash": "sha256-NHHBE20zMbbK8ioa2yU6djWFeF2RXaBJGCrnMrMlVX0=",
+        "lastModified": 1797168794,
+        "narHash": "sha256-le6UIsDzB9KXA4MM2FGUhzDnyQp1TJRqQJ0l/GZ/Paw=",
         "owner": "SpreadZhao",
         "repo": "nix-packages",
-        "rev": "14eb45e24a5bacad86e4a6a563d1ec861007f068",
+        "rev": "6f1501c30e53e8b75b2b572708488e6c3f555e8d",
         "type": "github"
       },
       "original": {
@@ -378,11 +378,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797158482,
-        "narHash": "sha256-15Luv3Za/As44GFV6FPm/fJEEpzFkQitlYtT8JcbiFA=",
+        "lastModified": 1797168794,
+        "narHash": "sha256-nPtWosg6/NDJLKpwtdPH6W0dp8JGxACwuOhjn+UFlMI=",
         "ref": "refs/heads/main",
-        "rev": "cd1946e1102abcc46b8a619b749d48f4bfca3eab",
-        "revCount": 24,
+        "rev": "e1d41fcdab8d7d9e9ef9ab6dcd6b6eb7a9fbdbb1",
+        "revCount": 25,
         "submodules": true,
         "type": "git",
         "url": "https://github.com/SpreadZhao/spreadless"
