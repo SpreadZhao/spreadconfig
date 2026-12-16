@@ -209,11 +209,11 @@
     "personal-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1797161671,
-        "narHash": "sha256-TKnYnijAecdXyeFP0YkZ89rks67bXkxbkRJisSARqdg=",
+        "lastModified": 1797413717,
+        "narHash": "sha256-HLiW5aXa5HwIcElJMRzEQBoH4VKJs5zpkaOt5NHkX94=",
         "owner": "SpreadZhao",
         "repo": "personal-skills",
-        "rev": "06a8ba9b5930ad3f5efcd27838c30a112d477013",
+        "rev": "759f13201c3cc147dbb63b771681b8c40f8595f6",
         "type": "github"
       },
       "original": {

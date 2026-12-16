@@ -75,7 +75,7 @@ let
   appSource =
     app: relative:
     let
-      shared = "modules/home/${app}/${relative}";
+      shared = "profiles/home/modules/${app}/${relative}";
       local = "hosts/${hostName}/home/${app}/${relative}";
       localPath = checkedPath local;
     in
@@ -92,7 +92,7 @@ let
   appEntries =
     app: relative:
     let
-      shared = "modules/home/${app}/${relative}";
+      shared = "profiles/home/modules/${app}/${relative}";
       local = "hosts/${hostName}/home/${app}/${relative}";
     in
     checkedEntries "${app}/${relative}" (

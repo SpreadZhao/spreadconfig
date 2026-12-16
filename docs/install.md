@@ -107,7 +107,7 @@ Without mirrors, enable flakes with
 Mirrors supply binary packages; source downloads may still need the proxy.
 Keep signature verification and the installation media's trusted keys enabled.
 See the [USTC mirror documentation](https://mirrors.ustc.edu.cn/help/nix-channels.html).
-The installed system's mirrors are defined in `modules/nixos/nix.nix`.
+The installed system's mirrors are defined in `profiles/system/modules/nix.nix`.
 
 ## Partition and mount
 
@@ -259,7 +259,9 @@ gh auth status
 If either check fails, inspect SOPS activation, network access and environment
 variables before continuing. No additional `gh auth login` is needed.
 
-Run `agent sync` to install the [CLI agents](cli-agents.md) for this user.
+Run `./scripts/nix/sns agents` to install the [CLI agents](cli-agents.md)
+from `profiles/agents/flake.lock` for this user. Home Manager provides the
+account launchers and adds `~/scripts/nix` to `PATH`.
 
 Follow [Password Store](password-store.md) to clone the store, import the GPG
 identity and start Secret Service. To import bookmarks, check the bookmark

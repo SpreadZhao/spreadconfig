@@ -16,7 +16,7 @@ the corresponding input to adopt a release. Test local work with
 
 ## System tray
 
-`modules/home/dwl/tray.nix` imports `sni-watcher` and starts
+`profiles/home/modules/dwl/tray.nix` imports `sni-watcher` and starts
 `sni-watcher.service` with `dwl-session.target`. The daemon claims
 `org.kde.StatusNotifierWatcher` and `org.freedesktop.StatusNotifierWatcher` on
 the user bus and reports `IsStatusNotifierHostRegistered = true`, keeping

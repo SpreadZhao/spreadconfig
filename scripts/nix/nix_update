@@ -1,0 +1,257 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+nix_update_err() {
+	local status=$?
+	echo "nix_update: failed at line ${BASH_LINENO[0]}: $BASH_COMMAND (exit $status)" >&2
+}
+
+trap nix_update_err ERR
+
+script_path=$(readlink -f "${BASH_SOURCE[0]}")
+script_dir=${script_path%/*}
+# shellcheck source=scripts/config/host_context.sh
+source "$script_dir/../config/host_context.sh"
+
+declare -a target=()
+list_inputs=0
+non_core_only=0
+use_exclude_file=1
+exclude_file="$script_dir/nix_update.exclude"
+exclude_file_explicit=0
+max_attempts="${NIX_RETRY_ATTEMPTS:-5}"
+retry_delay="${NIX_RETRY_DELAY:-2}"
+flake_update_retry_patterns='Failed to fetch git repository|could not update local clone|unable to download|TLS connect error|Connection timed out|Timeout was reached|unexpected eof while reading|early EOF|HTTP/2 stream.*not closed cleanly'
+
+declare -A excluded=()
+
+usage() {
+	cat <<'EOF'
+Usage: nix_update [system|agents] [switch|boot|build] [OPTIONS]
+
+Update the system flake and prepare the next boot by default.
+Run nix_update agents to update and install the CLI agents.
+Pass build to update the selected lock and build without activation.
+Only the system profile supports boot and --non-core.
+
+Options:
+  -e, --exclude INPUT[,INPUT...]  Exclude one or more flake inputs for this run
+      --non-core                 Exclude nixpkgs, home-manager, and nixos-hardware
+      --exclude-file PATH        Read excluded inputs from PATH
+      --no-exclude-file          Ignore the default exclude file
+      --list-inputs              List current flake inputs and exit
+  -h, --help                     Show this help
+
+The system profile reads nix_update.exclude next to this script by default.
+It supports one input name per line, blank lines, and # comments.
+
+Environment:
+  NIX_RETRY_ATTEMPTS                 Flake update attempts, default 5
+  NIX_RETRY_DELAY                    Initial retry delay in seconds, default 2
+EOF
+}
+
+die() {
+	echo "nix_update: $*" >&2
+	exit 1
+}
+
+trim() {
+	local value="$1"
+	value="${value#"${value%%[![:space:]]*}"}"
+	value="${value%"${value##*[![:space:]]}"}"
+	printf '%s' "$value"
+}
+
+add_cli_excludes() {
+	local csv="$1"
+	local -a parts=()
+	local part
+
+	IFS=',' read -r -a parts <<<"$csv"
+	for part in "${parts[@]}"; do
+		part="$(trim "$part")"
+		if [[ -n "$part" ]]; then
+			excluded["$part"]=1
+		fi
+	done
+}
+
+load_file_excludes() {
+	local line
+
+	if ((use_exclude_file == 0)); then
+		return
+	fi
+
+	if [[ ! -f "$exclude_file" ]]; then
+		if ((exclude_file_explicit)); then
+			die "exclude file does not exist: $exclude_file"
+		fi
+		return
+	fi
+
+	while IFS= read -r line || [[ -n "$line" ]]; do
+		line="${line%%#*}"
+		line="$(trim "$line")"
+		if [[ -n "$line" ]]; then
+			excluded["$line"]=1
+		fi
+	done <"$exclude_file"
+}
+
+cleanup_update() {
+	rm -f "$flake_update_log"
+	if [[ -n $candidate ]]; then
+		rm -f "$candidate"/profiles/agents/flake.{nix,lock}
+		rmdir "$candidate/profiles/agents" "$candidate/profiles" "$candidate"
+	fi
+}
+
+while (($# > 0)); do
+	case "$1" in
+	system | agents | switch | boot | build)
+		target+=("$1")
+		shift
+		;;
+	-e | --exclude)
+		(($# >= 2)) || die "--exclude requires a value"
+		add_cli_excludes "$2"
+		shift 2
+		;;
+	--exclude=*)
+		add_cli_excludes "${1#--exclude=}"
+		shift
+		;;
+	--exclude-file)
+		(($# >= 2)) || die "--exclude-file requires a path"
+		exclude_file="$2"
+		exclude_file_explicit=1
+		use_exclude_file=1
+		shift 2
+		;;
+	--exclude-file=*)
+		exclude_file="${1#--exclude-file=}"
+		exclude_file_explicit=1
+		use_exclude_file=1
+		shift
+		;;
+	--no-exclude-file)
+		use_exclude_file=0
+		shift
+		;;
+	--non-core)
+		non_core_only=1
+		shift
+		;;
+	--list-inputs)
+		list_inputs=1
+		shift
+		;;
+	-h | --help)
+		usage
+		exit 0
+		;;
+	*)
+		die "unknown argument: $1"
+		;;
+	esac
+done
+
+spreadconfig_parse_target boot "${target[@]}"
+if [[ $profile == agents ]]; then
+	if ((non_core_only)); then
+		die "--non-core requires the system profile"
+	fi
+	if ((! exclude_file_explicit)); then
+		use_exclude_file=0
+	fi
+fi
+
+command -v nix >/dev/null || die "nix is required"
+inputs=$(nix eval --raw --file "$flake_dir/flake.nix" \
+	--apply 'flake: builtins.concatStringsSep "\n" (builtins.attrNames flake.inputs)') ||
+	die "failed to read inputs from $flake_dir/flake.nix"
+[[ -n $inputs ]] || die "flake.nix has no inputs"
+
+if ((list_inputs)); then
+	printf '%s\n' "$inputs"
+	exit 0
+fi
+
+spreadconfig_validate_retry "$max_attempts" "$retry_delay"
+echo "nix_update: flake: $flake_dir"
+echo "nix_update: action: $action"
+
+load_file_excludes
+if ((non_core_only)); then
+	excluded[nixpkgs]=1
+	excluded["home-manager"]=1
+	excluded["nixos-hardware"]=1
+fi
+
+update_inputs=()
+excluded_inputs=()
+while IFS= read -r input; do
+	if [[ -n ${excluded[$input]+x} ]]; then
+		excluded_inputs+=("$input")
+		unset 'excluded[$input]'
+	else
+		update_inputs+=("$input")
+	fi
+done <<<"$inputs"
+
+for input in "${!excluded[@]}"; do
+	echo "nix_update: warning: excluded input is not defined in flake.nix: $input" >&2
+done
+
+if ((${#excluded_inputs[@]} > 0)); then
+	echo "nix_update: excluding ${#excluded_inputs[@]} input(s): ${excluded_inputs[*]}"
+fi
+
+candidate=
+if ((${#update_inputs[@]} == 0)); then
+	echo "nix_update: all flake inputs are excluded; skipping nix flake update"
+else
+	echo "nix_update: updating ${#update_inputs[@]} flake input(s)"
+
+	attempt=1
+	flake_update_log="$(mktemp "${TMPDIR:-/tmp}/nix_update_flake_update.XXXXXX.log")"
+	update_dir=$flake_dir
+	trap cleanup_update EXIT
+	if [[ $profile == agents ]]; then
+		# Keep the locked versions until sns succeeds with the candidate.
+		exec 9<"$flake_dir"
+		flock 9
+		candidate=$(mktemp -d "$flake_dir/.update.XXXXXXXX")
+		update_dir=$candidate/profiles/agents
+		mkdir -p "$update_dir"
+		cp "$flake_dir"/flake.{nix,lock} "$update_dir/"
+	fi
+
+	while true; do
+		echo "nix_update: flake update attempt $attempt/$max_attempts"
+		if nix flake update --flake "path:$update_dir" "${update_inputs[@]}" 2>&1 | tee "$flake_update_log"; then
+			if ! grep -Eiq "$flake_update_retry_patterns" "$flake_update_log"; then
+				break
+			fi
+			failure="reported fetch warnings"
+		else
+			failure="failed"
+		fi
+
+		if ((attempt >= max_attempts)); then
+			die "nix flake update $failure after $max_attempts attempts"
+		fi
+
+		attempt=$((attempt + 1))
+		echo "nix_update: retrying flake update ($attempt/$max_attempts) in $retry_delay seconds" >&2
+		sleep "$retry_delay"
+		retry_delay=$(LC_ALL=C awk -v delay="$retry_delay" 'BEGIN { printf "%.15g", 2 * delay }')
+	done
+fi
+
+SPREADCONFIG_REPO="${candidate:-$SPREADCONFIG_TARGET_REPO}" "$script_dir/sns_until" "$profile" "$action"
+if [[ -n $candidate ]]; then
+	mv "$update_dir/flake.lock" "$flake_dir/flake.lock"
+fi

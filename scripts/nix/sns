@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+script_path=$(readlink -f "${BASH_SOURCE[0]}")
+script_dir=${script_path%/*}
+# shellcheck source=scripts/config/host_context.sh
+source "$script_dir/../config/host_context.sh"
+spreadconfig_parse_target switch "$@"
+
+if [[ $profile == agents ]]; then
+	if [[ $action == build ]]; then
+		exec nix build --no-link --no-update-lock-file --print-out-paths "path:$flake_dir"
+	fi
+
+	agents_profile=${SPREADCONFIG_AGENTS_PROFILE:-${XDG_STATE_HOME:-$HOME/.local/state}/spreadconfig/profiles/agents}
+	mkdir -p "${agents_profile%/*}"
+	exec 9<"$flake_dir"
+	flock 9
+	old_versions=$(cat "$agents_profile/versions" 2>/dev/null || true)
+	old_agy=$(readlink -e "$agents_profile/agy/bin/agy" || true)
+	nix build --no-link --no-update-lock-file --profile "$agents_profile" "path:$flake_dir"
+	if [[ -n $old_versions && $old_versions != "$(cat "$agents_profile/versions")" ]]; then
+		diff -U0 --label previous --label installed <(printf "%s\n" "$old_versions") "$agents_profile/versions" || [[ $? == 1 ]]
+	else
+		cat "$agents_profile/versions"
+	fi
+	if [[ -n $old_agy && $old_agy != "$(readlink -e "$agents_profile/agy/bin/agy")" ]]; then
+		if ! systemctl --user try-restart 'antigravity-remote-control-*.service'; then
+			echo "sns: agents installed, but the Antigravity service restart failed" >&2
+		fi
+	fi
+	exit 0
+fi
+
+spreadconfig_resolve_host
+
+# Unset TMUX so nh keeps rom live build progress enabled inside tmux.
+exec env -u TMUX nh os "$action" --diff always "path:$flake_dir#$SPREADCONFIG_TARGET_HOST"

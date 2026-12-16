@@ -47,7 +47,7 @@ Plaintext credentials are rendered at activation, never during evaluation.
 
 ## GitHub authentication
 
-Nix and GitHub CLI share `github-token`. `modules/nixos/secrets.nix` renders
+Nix and GitHub CLI share `github-token`. `profiles/system/modules/secrets.nix` renders
 files owned by `spreadzhao:users`, mode `0400`:
 
 | Template | Consumer |
@@ -85,9 +85,9 @@ nonempty and valid. Revoke the old token after deploying its replacement.
 
 ## Claude Code
 
-`modules/nixos/secrets.nix` renders `claude-settings.json` (`spreadzhao:users`,
+`profiles/system/modules/secrets.nix` renders `claude-settings.json` (`spreadzhao:users`,
 mode `0400`) with the GLM endpoint, `glm-api-key` credential and request flags.
-`modules/home/claude-code.nix` copies it to `~/.claude/settings.json` with mode
+`profiles/home/modules/claude-code.nix` copies it to `~/.claude/settings.json` with mode
 `0600` when the target is missing or a symlink. Claude Code updates model,
 permission and other runtime settings in that regular file, and activation
 preserves it.

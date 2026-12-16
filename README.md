@@ -25,8 +25,31 @@ and generated disk configuration.
 
 ## Build and apply
 
-Run from the checkout. Select the host explicitly if its name differs from the
-current hostname. `path:` includes new files before Git tracks them.
+The root flake builds NixOS and Home Manager together from `flake.lock`.
+Both take effect in the same system generation.
+[CLI agents](docs/cli-agents.md) have their own flake, lock and user profile.
+
+| Target | Apply locked versions | Update inputs and apply |
+| --- | --- | --- |
+| System and Home Manager | `sns` (now) or `sns boot` (next boot) | `nix_update` (next boot) |
+| CLI agents | `sns agents` (now) | `nix_update agents` (now) |
+
+Use `sns boot` to defer service changes until you reboot. Applications can
+still read edits to files linked directly from the checkout. Only `system`
+supports `boot`.
+
+`sns_until` retries `sns` with the same arguments. Both commands default to
+`system` and `switch`.
+
+Run `sns build` or `sns agents build` to build the locked versions without
+activation. `nix_update build` and `nix_update agents build` also update the
+selected lock file. Agents must leave all switches to the user, including
+commands that switch by default.
+
+Home Manager installs the commands under `~/scripts/nix`. You can also run
+them directly from the checkout. For an existing NixOS installation, select
+the host explicitly if it differs from the current hostname. A `path:` flake
+includes files that Git does not yet track.
 
 ```sh
 cd ~/workspaces/spreadconfig
@@ -35,36 +58,20 @@ test -f "hosts/$target_host/host.nix"
 sudo nixos-rebuild build --flake "path:$PWD#$target_host"
 ```
 
-Before the first activation, install the [CLI agents](docs/cli-agents.md)
-as your regular user.
+After reviewing the build, run these commands manually as your regular user.
+Reboot to apply the system and Home Manager configuration.
 
 ```sh
-./modules/home/nix-tools/scripts/nix/agent sync
+./scripts/nix/sns agents
+sudo nixos-rebuild boot --flake "path:$PWD#$target_host"
 ```
-
-After reviewing the build, run activation manually:
-
-```sh
-sudo nixos-rebuild switch --flake "path:$PWD#$target_host"
-```
-
-To update inputs and prepare the next boot:
-
-```sh
-~/scripts/nix/nix_update boot
-```
-
-`sns` and `sns_until` default to `switch`. `nix_update` defaults to `boot`.
-Pass `build` to run them without activation.
-Agents must never execute `switch`, including through wrapper defaults. The user
-performs every switch.
 
 Run `~/scripts/nix/nix_clean` to keep only the selected generation of each
 standard Nix profile and preserve direnv roots. The script refreshes the
 systemd-boot menu from the system profile selected for the next boot, then
 collects unreachable Nix store paths. If you're still running an older
 generation, run the script again after reboot to reclaim paths that generation
-was using. Use `agent clean` to prune the separate CLI agent profile.
+was using.
 
 ## Configuration layout
 
@@ -75,14 +82,17 @@ was using. Use `agent clean` to prune the separate CLI agent profile.
 | `lib/mutable-files.nix` | Checked links to editable configuration files |
 | `hosts/<host>/host.nix` | Hardware declaration, profiles and module lists |
 | `hosts/<host>/{home,nixos}/` | Host-specific application settings and system services |
-| `modules/home/` | Shared user packages, application configuration and scripts |
-| `modules/nixos/` | Shared system configuration |
+| `profiles/system/` | NixOS modules and their loader |
+| `profiles/home/` | Home Manager modules, user services, scripts and application settings |
+| `profiles/agents/` | CLI agent packages and their independent lock file |
+| `scripts/nix/` | Maintenance commands for both deployment targets |
 | `scripts/sops-key`, `secrets/` | Identity bootstrap and encrypted credentials |
 
 [Application layout](docs/application-layout.md) describes file overrides,
-script ownership, host setup and validation. Edit shared colors and font defaults
-in `modules/home/vars.nix`; host profiles can scale or override font sizes.
-Native themes may also define application-specific colors.
+script ownership, host setup and validation. In `profiles/home/modules/`,
+edit shared colors in `palette.json` and font defaults in `vars.nix`. Host
+profiles can scale or override font sizes. Native themes may also define
+application-specific colors.
 
 ## Development tools
 
@@ -97,7 +107,7 @@ run `nix flake update personal-skills` here. Edit the shared text for
 to refresh the links.
 
 Each software project supplies its own language toolchain through a devShell.
-[Nixvim](modules/home/nixvim/README.md) uses that environment for Go, Rust, C/C++
+[Nixvim](profiles/home/modules/nixvim/README.md) uses that environment for Go, Rust, C/C++
 and Python.
 
 ## Credentials and integrations

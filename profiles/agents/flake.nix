@@ -1,0 +1,32 @@
+{
+  description = "CLI agent packages";
+
+  inputs.llm-agents.url = "github:numtide/llm-agents.nix";
+
+  outputs =
+    { llm-agents, ... }:
+    let
+      pkgs = llm-agents.inputs.nixpkgs.legacyPackages.x86_64-linux;
+      agents = llm-agents.packages.x86_64-linux;
+    in
+    {
+      packages.x86_64-linux.default = pkgs.linkFarm "agents" {
+        inherit (agents) codex;
+        claude = agents.claude-code;
+        agy = agents.antigravity-cli;
+        versions = pkgs.runCommandLocal "agent-versions" { } ''
+          test -x ${agents.codex}/bin/codex
+          test -x ${agents.claude-code}/bin/claude
+          test -x ${agents.antigravity-cli}/bin/agy
+          test -r ${agents.codex}/share/zsh/site-functions/_codex
+          test -r ${agents.codex}/share/bash-completion/completions/codex.bash
+          test -r ${agents.codex}/share/fish/vendor_completions.d/codex.fish
+          cat > "$out" <<EOF
+          codex ${agents.codex.version}
+          claude ${agents.claude-code.version}
+          agy ${agents.antigravity-cli.version}
+          EOF
+        '';
+      };
+    };
+}

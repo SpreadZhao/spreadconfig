@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+max_attempts="${NIX_RETRY_ATTEMPTS:-3}"
+retry_delay="${NIX_RETRY_DELAY:-1}"
+
+script_path=$(readlink -f "${BASH_SOURCE[0]}")
+script_dir=${script_path%/*}
+# shellcheck source=scripts/config/host_context.sh
+source "$script_dir/../config/host_context.sh"
+spreadconfig_parse_target switch "$@"
+spreadconfig_validate_retry "$max_attempts" "$retry_delay"
+
+attempt=1
+while true; do
+	echo "sns_until: running sns $profile $action (attempt $attempt/$max_attempts)"
+	if "$script_dir/sns" "$profile" "$action"; then
+		break
+	fi
+	if ((attempt >= max_attempts)); then
+		echo "sns_until: sns $profile $action failed after $max_attempts attempts" >&2
+		exit 1
+	fi
+	attempt=$((attempt + 1))
+	echo "sns_until: retrying sns $profile $action in $retry_delay seconds" >&2
+	sleep "$retry_delay"
+done
