@@ -12,6 +12,8 @@ if [[ -r "$spreadconfig_context_file" ]]; then
 fi
 unset spreadconfig_context_file
 
+: "${SPREADCONFIG_AGENTS_PROFILE:=${XDG_STATE_HOME:-$HOME/.local/state}/spreadconfig/profiles/agents}"
+
 spreadconfig_resolve_host() {
 	SPREADCONFIG_TARGET_HOST="${SPREADCONFIG_HOST:-${SPREADCONFIG_CONFIGURED_HOST:-}}"
 	if [[ -z "$SPREADCONFIG_TARGET_HOST" ]]; then

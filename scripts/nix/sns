@@ -12,7 +12,7 @@ if [[ $profile == agents ]]; then
 		exec nix build --no-link --no-update-lock-file --print-out-paths "path:$flake_dir"
 	fi
 
-	agents_profile=${SPREADCONFIG_AGENTS_PROFILE:-${XDG_STATE_HOME:-$HOME/.local/state}/spreadconfig/profiles/agents}
+	agents_profile=$SPREADCONFIG_AGENTS_PROFILE
 	mkdir -p "${agents_profile%/*}"
 	exec 9<"$flake_dir"
 	flock 9

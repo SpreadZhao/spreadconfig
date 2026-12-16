@@ -66,12 +66,9 @@ Reboot to apply the system and Home Manager configuration.
 sudo nixos-rebuild boot --flake "path:$PWD#$target_host"
 ```
 
-Run `~/scripts/nix/nix_clean` to keep only the selected generation of each
-standard Nix profile and preserve direnv roots. The script refreshes the
-systemd-boot menu from the system profile selected for the next boot, then
-collects unreachable Nix store paths. If you're still running an older
-generation, run the script again after reboot to reclaim paths that generation
-was using.
+`nix_clean` deletes all unselected generations from standard Nix profiles and
+the CLI agents profile. It preserves direnv roots, refreshes the systemd-boot
+menu for the next boot and collects unreachable store paths.
 
 ## Configuration layout
 

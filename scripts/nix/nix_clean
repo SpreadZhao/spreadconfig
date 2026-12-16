@@ -6,7 +6,14 @@ if (($# > 0)); then
 	exit 2
 fi
 
-# nh protects the selected generation of each profile. Keep no additional ones.
+script_path=$(readlink -f "${BASH_SOURCE[0]}")
+# shellcheck source=scripts/config/host_context.sh
+source "${script_path%/*}/../config/host_context.sh"
+
+# nh keeps the selected generation even with --keep 0.
 nh clean all --keep 0 --no-direnv --no-gc
+if [[ -L "$SPREADCONFIG_AGENTS_PROFILE" ]]; then
+	nh clean profile "$SPREADCONFIG_AGENTS_PROFILE" --keep 0 --no-gcroots --no-gc
+fi
 sudo /nix/var/nix/profiles/system/bin/switch-to-configuration boot
 sudo nix store gc
