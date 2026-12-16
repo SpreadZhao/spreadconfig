@@ -212,25 +212,11 @@ Application-specific session variables belong in the owning module. Set user
 systemd variables when services also need them. Log out and back in after
 changing session variables.
 
-The `llm-agents` input supplies Codex, Antigravity CLI (`agy`) and Claude Code
-(`claude`) from `numtide/llm-agents.nix`, using its pinned nixpkgs and the
-Numtide binary cache in `modules/nixos/nix.nix`.
-
-`modules/home/codex/profiles.nix` builds the `codex-spreadzhao` and
-`codex-supazodiac` launchers and shell completions around the shared Codex
-engine, and `modules/home/antigravity/default.nix` builds the `agy-spreadzhao`
-and `agy-supazodiac` launchers and `antigravity-remote-control-<profile>` user
-systemd services around the shared Antigravity CLI package. Each Codex launcher
-sets `CODEX_HOME` to
-`${XDG_DATA_HOME:-$HOME/.local/share}/codex/profiles/<account>` while keeping
-the session's XDG paths for external tools. `modules/home/codex/default.nix`,
-`modules/home/antigravity/default.nix` and `modules/home/claude-code.nix` seed
-writable settings files on activation without overwriting existing regular
-files. `modules/nixos/chromium.nix` installs the Playwright MCP Bridge
-extension, and `modules/home/foot/default.nix` disables ordinary
-bell notifications so Codex OSC 9 alerts handle unfocused terminal
-notifications. See [CLI agents](cli-agents.md) for account paths, notifications
-and browser setup.
+The [agents flake](../agents/flake.nix) builds the CLI packages. Home Manager
+modules use `agentsProfile` from `modules/home/vars.nix` to resolve executables
+and completions at runtime. Keep account names, launchers, settings and user
+services in the owning application module. See [CLI agents](cli-agents.md)
+for profile management, account paths, notifications and browser setup.
 
 Keep generic graphics variables local to the application or service. Btop uses
 the package's `cudaSupport` option on NVIDIA hosts.

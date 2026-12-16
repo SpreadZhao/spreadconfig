@@ -1,6 +1,6 @@
 {
   appSource,
-  inputs,
+  agentsProfile,
   lib,
   pkgs,
   repoRoot,
@@ -17,12 +17,24 @@ let
   );
 in
 {
-  home.packages = builtins.attrValues (
-    import ./profiles.nix {
-      inherit lib pkgs;
-      names = profileNames;
-      codexPackage = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.codex;
-    }
+  home.packages = map (import ./profiles.nix { inherit agentsProfile pkgs; }) profileNames;
+
+  programs.zsh.initContent = ''
+    autoload -Uz "${agentsProfile}/share/zsh/site-functions/_codex"
+    compdef _codex ${lib.concatMapStringsSep " " (name: "codex-${name}") profileNames}
+  '';
+
+  xdg.dataFile = lib.mergeAttrsList (
+    map (name: {
+      "bash-completion/completions/codex-${name}".text = ''
+        source "${agentsProfile}/share/bash-completion/completions/codex.bash"
+        complete -o nosort -o bashdefault -o default -F _codex codex-${name}
+      '';
+      "fish/vendor_completions.d/codex-${name}.fish".text = ''
+        source "${agentsProfile}/share/fish/vendor_completions.d/codex.fish"
+        complete -c codex-${name} -w codex
+      '';
+    }) profileNames
   );
 
   # Codex appends project trust and other runtime settings to config.toml, so

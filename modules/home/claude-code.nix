@@ -1,5 +1,6 @@
 {
-  inputs,
+  agentsProfile,
+  config,
   lib,
   osConfig,
   pkgs,
@@ -7,7 +8,8 @@
 }:
 
 {
-  home.packages = [ inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.claude-code ];
+  home.file.".local/bin/claude".source =
+    config.lib.file.mkOutOfStoreSymlink "${agentsProfile}/bin/claude";
 
   # Claude Code writes model selection and other runtime settings to
   # settings.json, so activation seeds the file only when it is missing or a

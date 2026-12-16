@@ -259,6 +259,8 @@ gh auth status
 If either check fails, inspect SOPS activation, network access and environment
 variables before continuing. No additional `gh auth login` is needed.
 
+Run `agent sync` to install the [CLI agents](cli-agents.md) for this user.
+
 Follow [Password Store](password-store.md) to clone the store, import the GPG
 identity and start Secret Service. To import bookmarks, check the bookmark
 file permissions and [build and manually activate](../README.md#build-and-apply)

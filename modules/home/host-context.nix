@@ -1,4 +1,5 @@
 {
+  agentsProfile,
   host,
   lib,
   projDir,
@@ -9,6 +10,7 @@ let
   capabilityString = value: if value == null then "unknown" else lib.boolToString value;
   devices = host.profile.home.devices;
   shellContext = {
+    SPREADCONFIG_AGENTS_PROFILE = agentsProfile;
     SPREADCONFIG_CONFIGURED_HOST = host.name;
     SPREADCONFIG_CONFIGURED_REPO = projDir;
     SPREADCONFIG_CAMERA_DEVICE = if devices.camera == null then "" else devices.camera;

@@ -35,6 +35,13 @@ test -f "hosts/$target_host/host.nix"
 sudo nixos-rebuild build --flake "path:$PWD#$target_host"
 ```
 
+Before the first activation, install the [CLI agents](docs/cli-agents.md)
+as your regular user.
+
+```sh
+./modules/home/nix-tools/scripts/nix/agent sync
+```
+
 After reviewing the build, run activation manually:
 
 ```sh
@@ -52,11 +59,12 @@ Pass `build` to run them without activation.
 Agents must never execute `switch`, including through wrapper defaults. The user
 performs every switch.
 
-Run `~/scripts/nix/nix_clean` to keep only the selected generation of each Nix
-profile and preserve direnv roots. The script refreshes the systemd-boot menu
-from the system profile selected for the next boot, then collects unreachable
-Nix store paths. If you're still running an older generation, run the script
-again after reboot to reclaim paths that generation was using.
+Run `~/scripts/nix/nix_clean` to keep only the selected generation of each
+standard Nix profile and preserve direnv roots. The script refreshes the
+systemd-boot menu from the system profile selected for the next boot, then
+collects unreachable Nix store paths. If you're still running an older
+generation, run the script again after reboot to reclaim paths that generation
+was using. Use `agent clean` to prune the separate CLI agent profile.
 
 ## Configuration layout
 

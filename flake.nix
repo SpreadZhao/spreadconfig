@@ -2,7 +2,6 @@
   description = "NixOS configuration";
 
   inputs = {
-    llm-agents.url = "github:numtide/llm-agents.nix";
     naw = {
       url = "github:SpreadZhao/NAW";
       inputs.nixpkgs.follows = "nixpkgs";

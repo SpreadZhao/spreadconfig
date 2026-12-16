@@ -1,7 +1,7 @@
 {
   appSource,
   config,
-  inputs,
+  agentsProfile,
   lib,
   pkgs,
   repoRoot,
@@ -13,8 +13,6 @@ let
     "spreadzhao"
     "supazodiac"
   ];
-
-  antigravityPackage = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.antigravity-cli;
 
   # auth.NewCLITokenStorage hardcodes useFile = false and queries
   # org.freedesktop.secrets at startup, triggering pass-secret-service GPG prompts.
@@ -30,7 +28,7 @@ let
         umask 077
         gemini_dir="${config.xdg.dataHome}/antigravity/profiles/${profile}"
         mkdir -p -- "$gemini_dir"
-        exec ${antigravityPackage}/bin/agy --gemini_dir="$gemini_dir" "$@"
+        exec "${agentsProfile}/bin/agy" --gemini_dir="$gemini_dir" "$@"
       '';
       meta = {
         description = "Antigravity CLI with the ${profile} account profile";
@@ -53,6 +51,7 @@ in
         Unit = {
           Description = "Antigravity remote-control daemon (${profile})";
           After = [ "network.target" ];
+          ConditionFileIsExecutable = "${agentsProfile}/bin/agy";
           ConditionPathExists = "${config.xdg.dataHome}/antigravity/profiles/${profile}/antigravity-cli/antigravity-oauth-token";
           StartLimitIntervalSec = 0;
         };

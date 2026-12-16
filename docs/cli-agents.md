@@ -1,9 +1,34 @@
 # CLI agents
 
-The `llm-agents` input (`numtide/llm-agents.nix`) supplies the agent packages.
-Its nixpkgs revision stays independent of the system revision so packages match
-the Numtide binary cache configured in `modules/nixos/nix.nix`. Home Manager
-installs these commands:
+Run `agent sync` as your regular user to install Codex, Claude Code and
+Antigravity CLI. The [agents flake](../agents/flake.nix) uses the nixpkgs
+revision pinned by `numtide/llm-agents.nix` to match the Numtide cache in
+`modules/nixos/nix.nix`. Home Manager sets the profile path to
+`${XDG_STATE_HOME:-$HOME/.local/state}/spreadconfig/profiles/agents`.
+
+| Command | Effect |
+| --- | --- |
+| `agent build` | Build the locked packages and print the store path. |
+| `agent sync` | Install the versions in `agents/flake.lock` on this machine. |
+| `agent update` | Update the agent input, install the new generation and save the lock. |
+| `agent list` | Print installed versions. |
+| `agent history` | List generations and mark the current one. |
+| `agent rollback` | Select the previous generation locally. |
+| `agent clean` | Keep the current generation, four preceding generations and any newer ones. |
+
+Commit `agents/flake.lock` to share an update. Run `agent sync` after pulling
+it on another host. Rollback leaves the lock intact, so the next sync restores
+the locked versions. `nix_update` manages the root flake separately.
+
+If `sync`, `update` or `rollback` replaces the `agy` executable, `agent`
+restarts active Antigravity remote-control services. Start a new shell to
+reload cached Codex completions.
+
+## Accounts
+
+Home Manager exposes the account launchers and links `~/.local/bin/claude`
+to the profile. Keep the profile's `bin` directory off `PATH`. Running
+`codex` or `agy` directly bypasses account isolation.
 
 | Command | Account data |
 | --- | --- |
@@ -14,10 +39,10 @@ installs these commands:
 | `claude` | `~/.claude` and `~/.claude.json` |
 
 The Codex profile paths follow `XDG_DATA_HOME` when set.
-`modules/home/codex/profiles.nix` builds both launchers and their bash, fish
-and zsh completions around the shared Codex binary. Each profile isolates its
-login, conversations, SQLite state, skills and plugins while keeping the
-session's XDG paths for external tools.
+`modules/home/codex/profiles.nix` builds both launchers. The Codex module
+registers the package's Bash, Fish and Zsh completions for each account.
+Each profile isolates its login, conversations, SQLite state, skills and
+plugins while keeping the session's XDG paths for external tools.
 
 `modules/home/codex/default.nix` seeds each profile's `$CODEX_HOME/config.toml`
 from `modules/home/codex/files/config.toml`. `modules/home/claude-code.nix`
@@ -36,7 +61,7 @@ in the profile's `antigravity-cli/antigravity-oauth-token` rather than the
 Secret Service keyring, and `AGY_CLI_OSC94=on` so OSC 9;4 progress state
 renders in tmux window tabs via `pane_pb_state` and `pane_pb_progress`.
 The module registers `antigravity-remote-control-<profile>` user services,
-which run when the profile's OAuth token exists. Activation seeds
+which require the `agy` executable and the account's OAuth token. Activation seeds
 `<profile-root>/antigravity-cli/settings.json` from
 `modules/home/antigravity/files/settings.json`.
 
