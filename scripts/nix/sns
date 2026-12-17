@@ -8,26 +8,32 @@ source "$script_dir/../config/host_context.sh"
 spreadconfig_parse_target switch "$@"
 
 if [[ $profile == agents ]]; then
+	build=(nix build --no-link --no-update-lock-file "path:$flake_dir")
+	if [[ -n ${SPREADCONFIG_AGENTS_LOCK_FILE:-} ]]; then
+		# nix_update holds the directory lock until it replaces flake.lock.
+		build+=(--reference-lock-file "$SPREADCONFIG_AGENTS_LOCK_FILE")
+	elif [[ $action == switch ]]; then
+		exec 9<"$flake_dir"
+		flock 9
+	fi
 	if [[ $action == build ]]; then
-		exec nix build --no-link --no-update-lock-file --print-out-paths "path:$flake_dir"
+		exec "${build[@]}" --print-out-paths
 	fi
 
 	agents_profile=$SPREADCONFIG_AGENTS_PROFILE
 	mkdir -p "${agents_profile%/*}"
-	exec 9<"$flake_dir"
-	flock 9
-	old_versions=$(cat "$agents_profile/versions" 2>/dev/null || true)
-	old_agy=$(readlink -e "$agents_profile/agy/bin/agy" || true)
-	nix build --no-link --no-update-lock-file --profile "$agents_profile" "path:$flake_dir"
-	if [[ -n $old_versions && $old_versions != "$(cat "$agents_profile/versions")" ]]; then
-		diff -U0 --label previous --label installed <(printf "%s\n" "$old_versions") "$agents_profile/versions" || [[ $? == 1 ]]
-	else
-		cat "$agents_profile/versions"
+	previous=$(readlink -e "$agents_profile" || true)
+	"${build[@]}" --profile "$agents_profile"
+
+	changes=
+	if [[ -n $previous && ! $previous -ef $agents_profile ]]; then
+		changes=$(nix store diff-closures "$previous" "$agents_profile") || changes=
 	fi
-	if [[ -n $old_agy && $old_agy != "$(readlink -e "$agents_profile/agy/bin/agy")" ]]; then
-		if ! systemctl --user try-restart 'antigravity-remote-control-*.service'; then
-			echo "sns: agents installed, but the Antigravity service restart failed" >&2
-		fi
+	printf '%s\n' "${changes:-$(<"$agents_profile/versions")}"
+
+	if [[ -n $previous && ! $previous/agy/bin/agy -ef $agents_profile/agy/bin/agy ]] &&
+		! systemctl --user try-restart 'antigravity-remote-control-*.service'; then
+		echo "sns: agents installed, but the Antigravity service restart failed" >&2
 	fi
 	exit 0
 fi

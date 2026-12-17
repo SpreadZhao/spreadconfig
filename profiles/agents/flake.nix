@@ -14,19 +14,22 @@
         inherit (agents) codex;
         claude = agents.claude-code;
         agy = agents.antigravity-cli;
-        versions = pkgs.runCommandLocal "agent-versions" { } ''
-          test -x ${agents.codex}/bin/codex
-          test -x ${agents.claude-code}/bin/claude
-          test -x ${agents.antigravity-cli}/bin/agy
-          test -r ${agents.codex}/share/zsh/site-functions/_codex
-          test -r ${agents.codex}/share/bash-completion/completions/codex.bash
-          test -r ${agents.codex}/share/fish/vendor_completions.d/codex.fish
-          cat > "$out" <<EOF
-          codex ${agents.codex.version}
-          claude ${agents.claude-code.version}
-          agy ${agents.antigravity-cli.version}
-          EOF
-        '';
+        versions = pkgs.writeTextFile {
+          name = "agent-versions";
+          text = ''
+            codex ${agents.codex.version}
+            claude ${agents.claude-code.version}
+            agy ${agents.antigravity-cli.version}
+          '';
+          checkPhase = ''
+            test -x ${agents.codex}/bin/codex
+            test -x ${agents.claude-code}/bin/claude
+            test -x ${agents.antigravity-cli}/bin/agy
+            test -r ${agents.codex}/share/zsh/site-functions/_codex
+            test -r ${agents.codex}/share/bash-completion/completions/codex.bash
+            test -r ${agents.codex}/share/fish/vendor_completions.d/codex.fish
+          '';
+        };
       };
     };
 }

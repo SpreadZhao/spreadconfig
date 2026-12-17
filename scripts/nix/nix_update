@@ -100,14 +100,6 @@ load_file_excludes() {
 	done <"$exclude_file"
 }
 
-cleanup_update() {
-	rm -f "$flake_update_log"
-	if [[ -n $candidate ]]; then
-		rm -f "$candidate"/profiles/agents/flake.{nix,lock}
-		rmdir "$candidate/profiles/agents" "$candidate/profiles" "$candidate"
-	fi
-}
-
 while (($# > 0)); do
 	case "$1" in
 	system | agents | switch | boot | build)
@@ -217,21 +209,19 @@ else
 
 	attempt=1
 	flake_update_log="$(mktemp "${TMPDIR:-/tmp}/nix_update_flake_update.XXXXXX.log")"
-	update_dir=$flake_dir
-	trap cleanup_update EXIT
+	trap 'rm -f "$flake_update_log" ${candidate:+"$candidate"}' EXIT
+	update_args=(--flake "path:$flake_dir")
 	if [[ $profile == agents ]]; then
-		# Keep the locked versions until sns succeeds with the candidate.
 		exec 9<"$flake_dir"
 		flock 9
-		candidate=$(mktemp -d "$flake_dir/.update.XXXXXXXX")
-		update_dir=$candidate/profiles/agents
-		mkdir -p "$update_dir"
-		cp "$flake_dir"/flake.{nix,lock} "$update_dir/"
+		candidate=$(mktemp "$flake_dir/.flake.lock.XXXXXXXX")
+		chmod --reference="$flake_dir/flake.lock" "$candidate"
+		update_args+=(--output-lock-file "$candidate")
 	fi
 
 	while true; do
 		echo "nix_update: flake update attempt $attempt/$max_attempts"
-		if nix flake update --flake "path:$update_dir" "${update_inputs[@]}" 2>&1 | tee "$flake_update_log"; then
+		if nix flake update "${update_args[@]}" "${update_inputs[@]}" 2>&1 | tee "$flake_update_log"; then
 			if ! grep -Eiq "$flake_update_retry_patterns" "$flake_update_log"; then
 				break
 			fi
@@ -251,7 +241,7 @@ else
 	done
 fi
 
-SPREADCONFIG_REPO="${candidate:-$SPREADCONFIG_TARGET_REPO}" "$script_dir/sns_until" "$profile" "$action"
+SPREADCONFIG_AGENTS_LOCK_FILE="$candidate" "$script_dir/sns_until" "$profile" "$action"
 if [[ -n $candidate ]]; then
-	mv "$update_dir/flake.lock" "$flake_dir/flake.lock"
+	mv "$candidate" "$flake_dir/flake.lock"
 fi

@@ -6,14 +6,18 @@ revision pinned by `numtide/llm-agents.nix` to match the Numtide cache in
 `profiles/system/modules/nix.nix`. Home Manager sets the profile path to
 `${XDG_STATE_HOME:-$HOME/.local/state}/spreadconfig/profiles/agents`.
 
-Run `nix_update agents` to update and install the packages. The command
-replaces `profiles/agents/flake.lock` after installation succeeds. Commit that
-file to share versions across machines. On another host, pull the changes and
-run `sns agents` to install the locked versions. Both commands leave the
-system profile and root lock file unchanged.
+Run `nix_update agents` to update and install the packages, or
+`nix_update agents build` to update and build them without installing.
+If the build or installation fails, `profiles/agents/flake.lock` stays
+unchanged. Neither command affects the system profile or root lock file.
+To share versions across machines, commit `profiles/agents/flake.lock`,
+pull the changes on the other host and run `sns agents` there.
 
-When the agy executable changes, `sns` restarts active Antigravity
-remote-control services. Start a new shell to reload cached Codex completions.
+After installation, `sns` uses `nix store diff-closures` to show package and
+dependency changes. On the first install or when the diff is empty, it lists
+the installed CLI versions. If the `agy` executable changes, `sns` restarts
+active Antigravity remote-control services. Start a new shell to reload
+cached Codex completions.
 
 ## Accounts
 
