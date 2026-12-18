@@ -209,11 +209,11 @@
     "personal-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1797413717,
-        "narHash": "sha256-HLiW5aXa5HwIcElJMRzEQBoH4VKJs5zpkaOt5NHkX94=",
+        "lastModified": 1797612778,
+        "narHash": "sha256-OZVhOLNGJ6+Du/ViMyWzfPrIY6fXKTdW/cFwyc6pkRM=",
         "owner": "SpreadZhao",
         "repo": "personal-skills",
-        "rev": "759f13201c3cc147dbb63b771681b8c40f8595f6",
+        "rev": "b80b230256169a8ff76ad46febef0bf6bdfde9e7",
         "type": "github"
       },
       "original": {
@@ -290,11 +290,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797609800,
-        "narHash": "sha256-NhT0BhwnJAC7BT8Jkeh855wkSZbUU9YyZuu/f36IHQ8=",
+        "lastModified": 1797612722,
+        "narHash": "sha256-SzxZC0i/F5l4haAcCo218VrnAFVVedv9WCjYstJzwVY=",
         "ref": "refs/heads/main",
-        "rev": "dfb9b7c10e82a6962323fccb4432191438f6cd5f",
-        "revCount": 26,
+        "rev": "2d45b9da7f791295331a8de0e61b7b1d642cdbb5",
+        "revCount": 27,
         "submodules": true,
         "type": "git",
         "url": "https://github.com/SpreadZhao/spreadless"

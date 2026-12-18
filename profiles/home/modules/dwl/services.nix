@@ -1,5 +1,20 @@
 { pkgs, ... }:
-
+let
+  # xwayland-satellite 0.8.3 spawns Xwayland before calling
+  # Connection::connect_to_env(), so leaving WAYLAND_SOCKET in the child
+  # environment causes Xwayland to consume a private socket (e.g. dwlctl spawn)
+  # instead of connecting to xwayland-satellite's internal xwls socket.
+  # Remove once upstream clears WAYLAND_SOCKET before spawning Xwayland.
+  xwaylandSatellite = pkgs.xwayland-satellite.overrideAttrs (old: {
+    postPatch = (old.postPatch or "") + ''
+      substituteInPlace src/lib.rs \
+        --replace-fail \
+          '.env("WAYLAND_DISPLAY", socket.socket_name().unwrap())' \
+          '.env("WAYLAND_DISPLAY", socket.socket_name().unwrap())
+          .env_remove("WAYLAND_SOCKET")'
+    '';
+  });
+in
 {
   systemd.user.targets.dwl-session = {
     Unit = {
@@ -17,7 +32,8 @@
     };
   };
 
-  systemd.user.packages = [ pkgs.xwayland-satellite ];
+  home.packages = [ xwaylandSatellite ];
+  systemd.user.packages = [ xwaylandSatellite ];
   xdg.configFile."systemd/user/graphical-session.target.wants/xwayland-satellite.service".source =
-    "${pkgs.xwayland-satellite}/share/systemd/user/xwayland-satellite.service";
+    "${xwaylandSatellite}/share/systemd/user/xwayland-satellite.service";
 }
