@@ -290,11 +290,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797168794,
-        "narHash": "sha256-nPtWosg6/NDJLKpwtdPH6W0dp8JGxACwuOhjn+UFlMI=",
+        "lastModified": 1797609800,
+        "narHash": "sha256-NhT0BhwnJAC7BT8Jkeh855wkSZbUU9YyZuu/f36IHQ8=",
         "ref": "refs/heads/main",
-        "rev": "e1d41fcdab8d7d9e9ef9ab6dcd6b6eb7a9fbdbb1",
-        "revCount": 25,
+        "rev": "dfb9b7c10e82a6962323fccb4432191438f6cd5f",
+        "revCount": 26,
         "submodules": true,
         "type": "git",
         "url": "https://github.com/SpreadZhao/spreadless"

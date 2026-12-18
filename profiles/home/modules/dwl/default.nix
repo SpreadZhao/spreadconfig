@@ -43,6 +43,8 @@ in
   config = {
     wayland.windowManager.dwl = {
       enable = true;
+      xwayland.enable = false;
+      externalX11Display = ":0";
       systemd.variables = [
         "WAYLAND_DISPLAY"
         "DISPLAY"

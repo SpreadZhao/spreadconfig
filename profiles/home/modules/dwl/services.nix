@@ -1,4 +1,4 @@
-{ ... }:
+{ pkgs, ... }:
 
 {
   systemd.user.targets.dwl-session = {
@@ -16,4 +16,8 @@
       After = [ "graphical-session-pre.target" ];
     };
   };
+
+  systemd.user.packages = [ pkgs.xwayland-satellite ];
+  xdg.configFile."systemd/user/graphical-session.target.wants/xwayland-satellite.service".source =
+    "${pkgs.xwayland-satellite}/share/systemd/user/xwayland-satellite.service";
 }
