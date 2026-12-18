@@ -83,7 +83,7 @@ its `title` command sets the terminal title to the active conversation title.
 ### tmux status bar
 
 Home Manager installs `agent-notify.service` from
-[agent-notify](../profiles/home/modules/agent-notify). It stays off at login;
+[tmux](../profiles/home/modules/tmux). It stays off at login;
 start and stop it manually from any terminal. After applying a Home Manager
 update, restart the service if it is running.
 
