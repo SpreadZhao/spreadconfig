@@ -75,65 +75,43 @@
           instructions = builtins.toFile "instructions.md" ''
             ## Nix Switch Policy
 
-            - For any Nix-related work in this repository, never execute `switch`; the user performs that step manually.
-            - This includes `nixos-rebuild switch`, `home-manager switch`, `nh os switch`, `nh home switch`, and any wrapper or update script that invokes `switch`, including through its default arguments.
-            - Evaluation, builds, formatting, and other checks that do not activate the configuration are allowed. When a switch is needed, provide the command for the user to run instead of executing it.
-            - Requests to change, update, fix, or rebuild Nix configuration do not authorize an automatic switch. This repository-wide rule takes precedence over any skill or workflow that recommends running `switch`.
+            Never run a Nix `switch` for this repository, even for a requested update, fix or rebuild. This rule overrides skills and workflows. It covers NixOS, Home Manager, nh and wrappers that switch implicitly. Give the user the command to run manually.
 
-            ## Application Configuration and Packaging
+            - `sns` and `sns_until` default to `switch` for both targets. Use `build` explicitly for validation. `nixos-rebuild test` changes the running system.
+            - `nix_update` defaults to `boot` and `nix_update agents` to `switch`. Both update lock files even with `build`. Only update requested inputs. Use `boot` or run `nix_clean` only on explicit request.
 
-            - Prefer standard NixOS/Home Manager options and application settings for environment variables, launch arguments, desktop entries, and services. Keep the upstream package unmodified when module options such as `xdg.desktopEntries` or `programs.<name>.commandLineArgs` can express the change. Keep configuration in the owning application module and scope it to the processes that need it.
-            - When the package itself must change, use its existing parameters through `override` for supported build features, dependency selection, and build flags before changing derivation attributes. Preserve the upstream package definition when its interfaces can express the requirement.
-            - Use `overrideAttrs`, patches, or wrappers (`symlinkJoin`, `makeWrapper`, `wrapProgram`) only for demonstrated packaging/runtime defects or requirements that module options and `override` parameters cannot express. Keep each exception small, explain the concrete need, and remove it when a supported configuration or upstream fix covers that need.
+            ## Configuration
 
-            ## Local Variables
+            - Keep settings in the owning application module. Scope environment variables, launch arguments, desktop entries and services to the processes that need them. Prefer application settings and standard NixOS or Home Manager options.
+            - For package changes, try supported `override` parameters first. Reserve `overrideAttrs`, patches and wrappers for demonstrated defects or requirements those interfaces cannot express. Explain each exception, keep it small and remove it when upstream or a supported option covers it.
+            - Inline clear single-use expressions. Check references first and keep reused, recursive or clarifying bindings. Preserve evaluation behavior.
 
-            - Inline values used only once when the expression is clear at the use site. Do not introduce a local variable just to name a literal, list, attribute set, or simple expression.
-            - Keep bindings that are reused, recursive, or make a complex expression easier to read. Check actual references before inlining; do not duplicate shared values or change evaluation behavior.
+            ## Validation
 
-            ## Clean Delivery Policy
+            The root flake builds NixOS and Home Manager together. CLI packages use a separate flake and lock in `profiles/agents/`. When targeting another checkout or host with maintenance scripts, set both `SPREADCONFIG_REPO` and `SPREADCONFIG_HOST` to override installed defaults.
 
-            - Deliver only the files, dependencies, configuration, and behavior needed for the requested result. Before finishing, actively review the working tree and clean up this task's temporary tests, fixtures, validation reports, logs, caches, intermediate outputs, and debug code or settings. Do not leave cleanup for the user.
-            - Testing during development is encouraged, but temporary unit tests and other verification scripts belong outside the repository and must be removed after use. Keep tests in the delivered project only when the user explicitly asks to retain them. Remove test-only helpers, command-line options, and documentation references as well.
-            - Prefer temporary, isolated environments such as `nix shell` or `nix develop` for tools needed only for testing. Remove packages and dependencies added solely for development, testing, or debugging from persistent configuration and profiles when they are not needed by the delivered result.
-            - Stop temporary processes and services, undo temporary environment or configuration changes, and remove temporary files created for this task, including those outside the repository. Preserve anything that is part of the requested result.
-            - Limit cleanup to changes and resources introduced by this task. Preserve the user's existing tools, data, tests, and unrelated modifications. Do not delete shared Nix Store contents or run broad garbage collection as a cleanup shortcut.
-            - Cleanup must respect the Nix Switch Policy. If removing a live dependency or other temporary state requires a prohibited action, prepare the configuration change, report exactly what remains, and provide the manual command; do not execute `switch` or claim cleanup is complete.
+            - Use `path:$PWD` and `--no-write-lock-file` to evaluate untracked changes without staging. Check affected outputs on every host that imports a change. For host declarations or constructor changes, check both the system and Home Manager. Build affected packages with `--no-link`.
+            - Check agent packages with `./scripts/nix/sns agents build`. For workspace changes, build `checks.x86_64-linux.workspace-skills` and verify installed links.
+            - Run `nixfmt` on changed Nix files, check changed shell scripts with their parser and ShellCheck, and run `git diff --check`.
 
-            ## Current-State Implementation
+            ## Delivery
 
-            - When a requested change replaces or retires behavior, implement the intended final state directly. Update affected callers and remove superseded code, configuration, dependencies, and comments within the task's scope.
-            - Do not keep compatibility aliases, wrappers, duplicate paths, fallback branches, or legacy settings for behavior the user has retired unless the user explicitly requests that compatibility. Hypothetical old clients or installations are not a reason to preserve it.
-            - During implementation and code review, trace the affected callers and configuration. Check that the replacement is complete and remove obsolete compatibility logic instead of leaving it for later cleanup.
+            - Update callers and remove superseded code and settings. Keep compatibility paths only on explicit request.
+            - Prefer isolated tools. Keep temporary tests outside the repository. Retain tests only on request. Remove temporary files, dependencies and debug settings you introduced, and stop temporary processes. Preserve existing tools, tests, data and unrelated changes. Never clean the shared Nix store as a shortcut. Report any cleanup that requires a manual switch.
+            - Write repository prose in English. Document manual procedures and non-obvious constraints. Avoid repeating configuration values, keybindings or implementation details. Remove obsolete explanations and keep change history in Git.
 
-            ## Current-State Documentation
+            ## Final review
 
-            - Write documentation, comments, help text, and repository guidance for a new reader using the current implementation. Readers should not need Git history to understand setup, behavior, or maintenance.
-            - After a change, rewrite or remove affected prose so it describes the final implementation. Do not append a change summary or a narrative of each task to the documentation.
-            - Remove descriptions of deleted settings, abandoned workarounds, superseded designs, and completed migrations. Do not document their absence or removal merely to record what changed. Keep history in Git or an explicitly requested changelog; retain background only when it explains a current requirement or an active migration.
-            - During review, check affected prose against the current code and configuration. Remove stale historical context and duplicate explanations. Keep only what helps a new reader use or maintain the repository as it stands.
+            If the task changes code, configuration or documentation in this repository, launch a separate reviewer after checks. Otherwise skip review. Have the reviewer apply these policies, limit edits to the task, report if none are needed and never launch another reviewer.
 
-            ## Final Review
-
-            - Launch a separate review agent only when the task modifies code, configuration, or documentation in the current repository. Skip this step for tasks that leave repository files unchanged, such as research, investigation, answering questions, or committing existing work.
-            - Before launching the reviewer, finish the main work and its checks. Self-review alone does not satisfy this step when repository files change.
-            - Have the reviewer check all modified code, configuration, and documentation against the repository policies above:
-              - Application Configuration and Packaging: use native Nix expressions and standard NixOS/Home Manager module options instead of unnecessary package overrides (`override`, `overrideAttrs`, patches, or wrappers).
-              - Local Variables: inline single-use values when clear at the use site and keep only bindings that are reused, recursive, or clarify complex expressions.
-              - Current-State Implementation and Clean Delivery: implement the final state directly, update affected callers, and remove superseded code, compatibility branches, and temporary test or debug artifacts.
-              - Current-State Documentation: keep repository prose in English and describe only the current implementation, without intermediate states, migration narratives, or change summaries.
-            - When the task modifies documentation, comments, help text, or prompts, ask the reviewer to read [anti-vibe-writing](https://github.com/weijt606/anti-vibe-writing), including its `SKILL.md`, English patterns reference, and final-pass checklist, and apply its default clean technical style. Edit unclear or repetitive text, remove outdated claims and obsolete commented-out code, and merge duplicate explanations while preserving technical meaning, behavior, identifiers, paths, commands, and license notices.
-            - Limit review edits to the task's scope and directly affected files; report when no changes are needed.
-            - The reviewer must not launch another review agent. The primary agent reviews the reviewer's diff, reruns checks affected by the edits, and completes cleanup before the final response. Both agents follow the Nix Switch Policy and Clean Delivery Policy.
+            For documentation, comments, help text or prompts, ask the reviewer to read [anti-vibe-writing](https://github.com/weijt606/anti-vibe-writing) including `SKILL.md`, the English patterns and final-pass checklist, and apply its default clean technical style. Preserve meaning, identifiers, commands, paths and licenses. Review the diff, rerun affected checks and finish cleanup.
           '';
         in
         inputs.naw.lib.mkWorkspace {
           systems = [ "x86_64-linux" ];
           links = {
             ".agents/skills/computer-use" = "${inputs.personal-skills}/skills/computer-use";
-            ".agents/skills/spreadconfig-nix" = "${inputs.personal-skills}/skills/spreadconfig-nix";
             ".claude/skills/computer-use" = "${inputs.personal-skills}/skills/computer-use";
-            ".claude/skills/spreadconfig-nix" = "${inputs.personal-skills}/skills/spreadconfig-nix";
             "AGENTS.md" = instructions;
             "CLAUDE.md" = instructions;
             "GEMINI.md" = instructions;
