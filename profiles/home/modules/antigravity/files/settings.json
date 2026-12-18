@@ -10,7 +10,7 @@
   "model": "Gemini 4 Neon (Medium)",
   "agentMode": "",
   "copyOnSelect": false,
-  "notifications": true,
+  "notifications": false,
   "queuedMessages": "send-immediately",
   "usageIndicators": [
     "context",
