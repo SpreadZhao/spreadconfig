@@ -279,8 +279,8 @@ def clip(text, width):
     return text
 
 
-def format_row(icon, agent, title, body, width):
-    prefix = f" {icon} [{agent}] "
+def format_row(index, icon, agent, title, body, width):
+    prefix = f" {icon} [{agent}] {index}. "
     available = max(1, width - len(prefix) - 1)
     body_width = sum(map(cells, body[:available]))
     title = clip(title, max(1, available // 3, available - body_width))
@@ -298,7 +298,10 @@ def notifications(agy):
             # A profile can be incomplete while the CLI initializes its databases.
             continue
     rows.extend((icon, "A", title, body) for icon, title, body in agy.rows())
-    return sorted(rows, key=lambda row: row[0] != QUESTION)
+    return [
+        (index, *row)
+        for index, row in enumerate(sorted(rows, key=lambda row: row[0] != QUESTION), 1)
+    ]
 
 
 # tmux supports five rows including the window list.
@@ -309,7 +312,7 @@ ORIGINAL = "@agent-notify-original"
 def page(rows, offset):
     if len(rows) <= MAX_ROWS:
         return rows, 0
-    fixed = sum(row[0] == QUESTION for row in rows)
+    fixed = sum(row[1] == QUESTION for row in rows)
     if fixed >= MAX_ROWS:
         fixed = 0
     rotating = rows[fixed:]

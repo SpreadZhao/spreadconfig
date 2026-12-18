@@ -220,9 +220,7 @@ changing session variables.
 
 Home Manager modules use `agentsProfile` from `profiles/home/modules/vars.nix`
 to resolve CLI agent executables and completions at runtime. Keep account
-names, launchers, settings and account services in the owning application
-module. The agents profile packages the standalone `agent-notify` user
-service alongside its executable. `sns agents` installs both.
+names, launchers, settings and user services in the owning application module.
 See [CLI agents](cli-agents.md) for profile management, account paths,
 notifications and browser setup.
 

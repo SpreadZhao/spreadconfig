@@ -1,8 +1,7 @@
 # CLI agents
 
-Run `sns agents` as your regular user to install Codex, Claude Code,
-Antigravity CLI and [agent-notify](../profiles/agents/agent-notify).
-The [agents flake](../profiles/agents/flake.nix) uses the nixpkgs
+Run `sns agents` as your regular user to install Codex, Claude Code and
+Antigravity CLI. The [agents flake](../profiles/agents/flake.nix) uses the nixpkgs
 revision pinned by `numtide/llm-agents.nix` to match the Numtide cache in
 `profiles/system/modules/nix.nix`. Home Manager sets the profile path to
 `${XDG_STATE_HOME:-$HOME/.local/state}/spreadconfig/profiles/agents`.
@@ -83,11 +82,10 @@ its `title` command sets the terminal title to the active conversation title.
 
 ### tmux status bar
 
-`sns agents` links `agent-notify.service` into
-`${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user` and reloads the systemd
-user manager. Start and stop the service manually from any terminal.
-It stays off at login. When the script or unit changes, `sns agents`
-restarts the service only if it is running.
+Home Manager installs `agent-notify.service` from
+[agent-notify](../profiles/home/modules/agent-notify). It stays off at login;
+start and stop it manually from any terminal. After applying a Home Manager
+update, restart the service if it is running.
 
 ```sh
 systemctl --user start agent-notify

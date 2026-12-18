@@ -21,15 +21,8 @@ if [[ $profile == agents ]]; then
 	fi
 
 	agents_profile=$SPREADCONFIG_AGENTS_PROFILE
-	notify_unit=$agents_profile/agent-notify/share/systemd/user/agent-notify.service
-	notify_link=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/agent-notify.service
-	if [[ -e $notify_link || -L $notify_link ]] && [[ $(readlink "$notify_link" || true) != "$notify_unit" ]]; then
-		echo "sns: refusing to replace an unmanaged unit at $notify_link" >&2
-		exit 1
-	fi
 	mkdir -p "${agents_profile%/*}"
 	previous=$(readlink -e "$agents_profile" || true)
-	previous_notify=$(readlink -e "$notify_link" || true)
 	"${build[@]}" --profile "$agents_profile"
 
 	changes=
@@ -41,16 +34,6 @@ if [[ $profile == agents ]]; then
 	if [[ -n $previous && ! $previous/agy/bin/agy -ef $agents_profile/agy/bin/agy ]] &&
 		! systemctl --user try-restart 'antigravity-remote-control-*.service'; then
 		echo "sns: agents installed, but the Antigravity service restart failed" >&2
-	fi
-	if [[ ! -L $notify_link ]]; then
-		mkdir -p "${notify_link%/*}"
-		ln -sT "$notify_unit" "$notify_link"
-	fi
-	if ! systemctl --user daemon-reload; then
-		echo "sns: agents installed, but the systemd user manager failed to reload" >&2
-	elif [[ -n $previous_notify && ! $previous_notify -ef $notify_unit ]] &&
-		! systemctl --user try-restart agent-notify.service; then
-		echo "sns: agents installed, but the agent-notify restart failed" >&2
 	fi
 	exit 0
 fi
