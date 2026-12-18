@@ -96,12 +96,12 @@ application-specific colors.
 `nix develop` loads the maintenance shell with nixfmt, Statix, deadnix, ShellCheck,
 shfmt, Git, jq and ripgrep. The root `.envrc` loads it through nix-direnv.
 
-NAW links `.agents/skills/spreadconfig-nix` and `.claude/skills/spreadconfig-nix`
-to the same skill. After publishing changes to
-[personal-skills](https://github.com/SpreadZhao/personal-skills/tree/main/skills/spreadconfig-nix),
-run `nix flake update personal-skills` here. Edit the shared text for
-`AGENTS.md`, `CLAUDE.md` and `GEMINI.md` in `flake.nix`. Reload the shell
-to refresh the links.
+NAW links `computer-use` and `spreadconfig-nix` into `.agents/skills/` and
+`.claude/skills/` from
+[personal-skills](https://github.com/SpreadZhao/personal-skills/tree/main/skills).
+After publishing changes there, run `nix flake update personal-skills` here.
+Edit the shared text for `AGENTS.md`, `CLAUDE.md` and `GEMINI.md` in `flake.nix`.
+Reload the shell to refresh the links.
 
 Each software project supplies its own language toolchain through a devShell.
 [Nixvim](profiles/home/modules/nixvim/README.md) uses that environment for Go, Rust, C/C++
