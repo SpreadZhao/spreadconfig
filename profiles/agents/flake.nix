@@ -1,33 +1,48 @@
 {
   description = "CLI agent packages";
 
-  inputs.llm-agents.url = "github:numtide/llm-agents.nix";
+  inputs = {
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
+    codex = {
+      url = "github:sadjow/codex-cli-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    claude-code = {
+      url = "github:sadjow/claude-code-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    antigravity = {
+      url = "github:Moraxyc/nur-packages";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+  };
 
   outputs =
-    { llm-agents, ... }:
+    inputs:
     let
-      pkgs = llm-agents.inputs.nixpkgs.legacyPackages.x86_64-linux;
-      agents = llm-agents.packages.x86_64-linux;
+      system = "x86_64-linux";
+      pkgs = inputs.nixpkgs.legacyPackages.${system};
+      codex = inputs.codex.packages.${system}.codex;
+      claude = inputs.claude-code.packages.${system}.claude-code;
+      agy = inputs.antigravity.packages.${system}.antigravity-cli;
     in
     {
-      packages.x86_64-linux.default = pkgs.linkFarm "agents" {
-        inherit (agents) codex;
-        claude = agents.claude-code;
-        agy = agents.antigravity-cli;
+      packages.${system}.default = pkgs.linkFarm "agents" {
+        inherit codex claude agy;
         versions = pkgs.writeTextFile {
           name = "agent-versions";
           text = ''
-            codex ${agents.codex.version}
-            claude ${agents.claude-code.version}
-            agy ${agents.antigravity-cli.version}
+            codex ${codex.version}
+            claude ${claude.version}
+            agy ${agy.version}
           '';
           checkPhase = ''
-            test -x ${agents.codex}/bin/codex
-            test -x ${agents.claude-code}/bin/claude
-            test -x ${agents.antigravity-cli}/bin/agy
-            test -r ${agents.codex}/share/zsh/site-functions/_codex
-            test -r ${agents.codex}/share/bash-completion/completions/codex.bash
-            test -r ${agents.codex}/share/fish/vendor_completions.d/codex.fish
+            test -x ${codex}/bin/codex
+            test -x ${claude}/bin/claude
+            test -x ${agy}/bin/agy
+            test -r ${codex}/share/zsh/site-functions/_codex
+            test -r ${codex}/share/bash-completion/completions/codex.bash
+            test -r ${codex}/share/fish/vendor_completions.d/codex.fish
           '';
         };
       };

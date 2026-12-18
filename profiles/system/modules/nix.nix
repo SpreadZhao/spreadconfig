@@ -51,15 +51,10 @@
         flake-registry = "";
         # Keep the search path aligned with the flake registry.
         nix-path = lib.mapAttrsToList (n: _: "${n}=flake:${n}") flakeInputs;
-        # Try the NixOS mirrors and cache before Numtide.
         substituters = lib.mkForce [
           "https://mirrors.ustc.edu.cn/nix-channels/store?priority=10"
           "https://mirrors.tuna.tsinghua.edu.cn/nix-channels/store?priority=20"
           "https://cache.nixos.org?priority=40"
-          "https://cache.numtide.com?priority=50"
-        ];
-        trusted-public-keys = [
-          "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
         ];
         download-attempts = 3;
         connect-timeout = 10;
