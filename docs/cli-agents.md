@@ -1,7 +1,8 @@
 # CLI agents
 
-Run `sns agents` as your regular user to install Codex, Claude Code and
-Antigravity CLI. The [agents flake](../profiles/agents/flake.nix) uses the nixpkgs
+Run `sns agents` as your regular user to install Codex, Claude Code,
+Antigravity CLI and [agent-notify](../profiles/agents/agent-notify).
+The [agents flake](../profiles/agents/flake.nix) uses the nixpkgs
 revision pinned by `numtide/llm-agents.nix` to match the Numtide cache in
 `profiles/system/modules/nix.nix`. Home Manager sets the profile path to
 `${XDG_STATE_HOME:-$HOME/.local/state}/spreadconfig/profiles/agents`.
@@ -79,6 +80,35 @@ show context window percentage, remaining model quota and quota reset time, and
 its `title` command sets the terminal title to the active conversation title.
 
 ## Notifications
+
+### tmux status bar
+
+`sns agents` links `agent-notify.service` into
+`${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user` and reloads the systemd
+user manager. Start and stop the service manually from any terminal.
+It stays off at login. When the script or unit changes, `sns agents`
+restarts the service only if it is running.
+
+```sh
+systemctl --user start agent-notify
+systemctl --user status agent-notify
+systemctl --user stop agent-notify
+```
+
+Every five seconds, the service checks all Codex (`[C]`) and Antigravity
+(`[A]`) profiles for questions and unread replies. It shows up to four
+previews above the window list in every session on the default tmux server.
+Questions come first and extra messages rotate into view. The service waits
+when tmux is closed and restores the original status bars when you stop it
+or clear all notifications.
+
+Codex questions skipped in the terminal can remain visible until the turn
+ends. Antigravity replies marked unread appear even if they predate the
+service. For other Antigravity replies, the service tracks new messages
+since startup and uses the active pane title and view time to infer when
+you read them.
+
+### Desktop notifications
 
 Codex uses OSC 9 for desktop notifications regardless of terminal focus, with
 tmux passthrough enabled across all windows and Foot notifications allowed
