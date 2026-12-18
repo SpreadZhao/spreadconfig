@@ -188,7 +188,7 @@ def visible_agy():
     for line in panes.splitlines():
         row = line.split(" ", 4)
         if len(row) == 5 and row[0] != "0" and row[1:4] == ["1", "1", "agy"]:
-            visible.add(single_line(row[4]))
+            visible.add(single_line(row[4]).removeprefix("● ").removeprefix("▶ "))
     return visible
 
 
