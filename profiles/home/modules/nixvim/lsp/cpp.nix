@@ -1,29 +1,7 @@
-{ ... }: {
-  lsp.servers = {
-    clangd = {
-      enable = true;
-      activate = false;
-      package = null;
-      config = {
-        cmd = [ "clangd" ];
-        filetypes = [
-          "c"
-          "cpp"
-          "objc"
-          "objcpp"
-          "cuda"
-          "proto"
-        ];
-        root_markers = [
-          ".clangd"
-          ".clang-tidy"
-          ".clang-format"
-          "compile_commands.json"
-          "compile_flags.txt"
-          "configure.ac"
-          ".git"
-        ];
-      };
-    };
+{
+  lsp.servers.clangd = {
+    enable = true;
+    activate = false;
+    package = null;
   };
 }

@@ -16,13 +16,6 @@ return {
 		end
 		return { "s", "n" }
 	end,
-	columns = function()
-		return {
-			{ "label" },
-			{ "kind_icon", "kind", gap = 1 },
-			{ "source_name", gap = 1 },
-		}
-	end,
 	kind_icon = function(ctx)
 		local icon = ctx.kind_icon
 		if ctx.source_name == "Path" then
@@ -42,7 +35,7 @@ return {
 				hl = dev_hl
 			end
 		end
-		return hl
+		return { { group = hl, priority = 20000 } }
 	end,
 	sources = function()
 		local success, node = pcall(vim.treesitter.get_node)

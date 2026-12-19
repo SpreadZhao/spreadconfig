@@ -29,7 +29,6 @@
       mode = "n";
       options = {
         desc = "go back";
-        noremap = true;
       };
     }
     {
@@ -38,7 +37,6 @@
       mode = "n";
       options = {
         desc = "go forward";
-        noremap = true;
       };
     }
     {
@@ -143,7 +141,6 @@
       mode = "n";
       options = {
         desc = "Toggle Outline";
-        noremap = true;
       };
     }
     {
@@ -152,7 +149,6 @@
       mode = "n";
       options = {
         desc = "Focus Outline";
-        noremap = true;
       };
     }
     {
@@ -161,7 +157,6 @@
       mode = "n";
       options = {
         desc = "Toggle Wrap";
-        noremap = true;
       };
     }
     {
@@ -172,7 +167,6 @@
       mode = "n";
       options = {
         desc = "Toggle Builtin Undotree";
-        noremap = true;
       };
     }
   ];

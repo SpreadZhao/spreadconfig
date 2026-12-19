@@ -16,6 +16,7 @@ in
     ./go.nix
     ./yaml.nix
   ];
+  plugins.lspconfig.enable = true;
   extraFiles."lua/spreadconfig/lsp/init.lua".source = ../lua/lsp/init.lua;
   extraConfigLua = ''
     require('spreadconfig.lsp').enable(${lib.nixvim.toLuaObject (builtins.attrNames projectServers)})

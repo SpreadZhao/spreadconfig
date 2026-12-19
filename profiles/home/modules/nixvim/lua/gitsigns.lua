@@ -61,6 +61,6 @@ return function(bufnr)
 	-- Toggles
 	map("n", "<leader>tb", gitsigns.toggle_current_line_blame, { desc = "Toggle git line blame" })
 	map("n", "<leader>tw", gitsigns.toggle_word_diff, { desc = "Toggle git word diff" })
-	map("n", "<leader>tD", gitsigns.preview_hunk_inline, { desc = "[T]oggle git show [D]eleted" })
+	map("n", "<leader>tD", gitsigns.preview_hunk_inline, { desc = "Git hunk: preview inline" })
 	map("n", "<leader>ha", gitsigns.blame, { desc = "Git file: blame" })
 end

@@ -40,7 +40,9 @@ return function()
 			end
 		end
 
-		default_gx()
+		if default_gx then
+			default_gx()
+		end
 	end
 
 	vim.keymap.set("n", "gx", open_markdown_link_under_cursor, {

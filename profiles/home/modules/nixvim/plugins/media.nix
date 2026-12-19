@@ -16,14 +16,9 @@
       enable = true;
       settings = {
         backend = "sixel";
-        processor = "magick_cli";
         integrations = {
           markdown = {
-            enabled = true;
-            download_remote_images = true;
             only_render_image_at_cursor = true;
-            only_render_image_at_cursor_mode = "popup";
-            floating_windows = false;
             resolve_image_path.__raw = ''
               function(document_path, image_path, fallback)
                 local decoded = image_path:gsub("%%(%x%x)", function(hex)
@@ -45,8 +40,9 @@
         };
         window_overlap_clear_enabled = true;
         window_overlap_clear_ft_ignore = [
-          "cmp_menu"
-          "cmp_docs"
+          "blink-cmp-menu"
+          "blink-cmp-documentation"
+          "blink-cmp-signature"
           ""
         ];
       };

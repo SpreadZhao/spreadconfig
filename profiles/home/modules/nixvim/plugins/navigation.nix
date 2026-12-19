@@ -1,16 +1,31 @@
-{ ... }: {
+{
   extraConfigLua = ''
-    require("lz.n").load({
-      "outline.nvim",
-      cmd = {
-        "Outline", "OutlineOpen", "OutlineClose", "OutlineFocus", "OutlineFocusCode",
-        "OutlineFocusOutline", "OutlineStatus", "OutlineFollow", "OutlineRefresh",
-      },
-      after = function() require("outline").setup({}) end,
-    })
+    local default_select = vim.ui.select
+    vim.ui.select = function(...)
+      vim.ui.select = default_select
+      require("lz.n").trigger_load("fzf-lua")
+      return vim.ui.select(...)
+    end
   '';
 
   plugins = {
+    lz-n.plugins = [
+      {
+        __unkeyed-1 = "outline.nvim";
+        cmd = [
+          "Outline"
+          "OutlineOpen"
+          "OutlineClose"
+          "OutlineFocus"
+          "OutlineFocusCode"
+          "OutlineFocusOutline"
+          "OutlineStatus"
+          "OutlineFollow"
+          "OutlineRefresh"
+        ];
+        after.__raw = ''function() require("outline").setup({}) end'';
+      }
+    ];
     oil = {
       enable = true;
       settings = {
@@ -29,21 +44,14 @@
       };
       lazyLoad = {
         enable = true;
-        settings.keys = [ "<leader>" ];
+        settings.event = "VimEnter";
       };
     };
     flash = {
       enable = true;
       settings = {
-        labels = "asdfghjklqwertyuiopzxcvbnm";
-        label = {
-          uppercase = false;
-          rainbow.enabled = false;
-        };
-        modes = {
-          search.enabled = false;
-          char.enabled = false;
-        };
+        label.uppercase = false;
+        modes.char.enabled = false;
       };
       lazyLoad = {
         enable = true;
@@ -75,5 +83,4 @@
     };
     tmux-navigator.enable = true;
   };
-
 }

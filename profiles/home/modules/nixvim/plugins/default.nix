@@ -9,10 +9,7 @@ logHighlightSrc:
     ./formatting.nix
     ./media.nix
   ];
-  plugins.lz-n = {
-    enable = true;
-    autoLoad = true;
-  };
+  plugins.lz-n.enable = true;
   extraPlugins = [
     (pkgs.vimUtils.buildVimPlugin {
       name = "log-highlight";

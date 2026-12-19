@@ -3,9 +3,7 @@ return function()
 		red = "#ca1243",
 		black = "#000000",
 		white = "#f3f3f3",
-		light_green = "#83a598",
 		orange = "#fe8019",
-		green = "#8ec07c",
 	}
 
 	local theme = {
@@ -58,7 +56,10 @@ return function()
 			theme = theme,
 			component_separators = "",
 			section_separators = "",
-			disabled_filetypes = { "oil", "Outline" },
+			disabled_filetypes = {
+				statusline = { "oil", "Outline" },
+				winbar = { "oil", "Outline" },
+			},
 		},
 		sections = {
 			lualine_a = {
@@ -78,7 +79,6 @@ return function()
 					end,
 					padding = 0,
 					icons_enabled = false,
-					icon = nil,
 					draw_empty = false,
 				},
 				{

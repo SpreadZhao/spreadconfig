@@ -1,11 +1,3 @@
-{ ... }: {
-  lsp.servers = {
-    nixd = {
-      enable = true;
-      config = {
-        cmd = [ "nixd" ];
-        filetypes = [ "nix" ];
-      };
-    };
-  };
+{
+  lsp.servers.nixd.enable = true;
 }

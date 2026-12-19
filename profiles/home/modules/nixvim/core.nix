@@ -17,7 +17,6 @@
     shiftwidth = 4;
     tabstop = 4;
     expandtab = true;
-    autoindent = true;
     smartindent = true;
     ignorecase = true;
     smartcase = true;
@@ -32,8 +31,6 @@
     scrolloff = 10;
     confirm = true;
     wrap = false;
-    termguicolors = true;
-    background = "dark";
     foldlevelstart = 99;
   };
   autoGroups = {
@@ -60,7 +57,7 @@
       group = "highlight-yank";
       callback.__raw = ''
         function()
-          vim.hl.on_yank()
+          vim.hl.hl_op()
         end
       '';
     }
@@ -68,14 +65,9 @@
   files = {
     "ftplugin/nix.lua" = {
       opts = {
-        expandtab = true;
         shiftwidth = 2;
         tabstop = 2;
       };
     };
   };
-  extraConfigLua = ''
-    require("vim._core.ui2").enable({})
-  '';
-
 }
