@@ -147,6 +147,8 @@
           };
           modules = [
             ./profiles/system
+            ./profiles/system/modules/nixvim
+            inputs.nixvim.nixosModules.nixvim
             inputs.sops-nix.nixosModules.sops
             home-manager.nixosModules.home-manager
             {
@@ -162,7 +164,6 @@
                 };
                 users.spreadzhao = {
                   imports = [
-                    inputs.nixvim.homeModules.nixvim
                     ./profiles/home
                   ]
                   ++ host.modules.home;

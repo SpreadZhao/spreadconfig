@@ -1,5 +1,4 @@
 {
-  inputs,
   lib,
   pkgs,
   ...
@@ -95,19 +94,6 @@ let
   '';
 in
 {
-  programs.nixvim = {
-    enable = true;
-    nixpkgs.useGlobalPackages = true;
-    defaultEditor = true;
-    imports = [
-      ./core.nix
-      ./keymaps.nix
-      ./ui
-      (import ./plugins inputs.log-highlight)
-      ./lsp
-    ];
-  };
-
   xdg = {
     desktopEntries.nvim = {
       name = "Neovim wrapper";

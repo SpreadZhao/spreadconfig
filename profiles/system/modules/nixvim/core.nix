@@ -53,6 +53,25 @@
       '';
     }
     {
+      event = [
+        "BufReadPre"
+        "BufNewFile"
+      ];
+      pattern = [
+        "/tmp/*"
+        "/var/tmp/*"
+        "/dev/shm/*"
+      ];
+      callback.__raw = ''
+        function(event)
+          vim.bo[event.buf].undofile = false
+          vim.bo[event.buf].swapfile = false
+          -- Global: disables shada writes for the rest of the session.
+          vim.opt.shada = ""
+        end
+      '';
+    }
+    {
       event = "TextYankPost";
       group = "highlight-yank";
       callback.__raw = ''
@@ -70,4 +89,7 @@
       };
     };
   };
+  extraConfigLua = ''
+    vim.opt.backupskip:append({ "/var/tmp/*", "/dev/shm/*" })
+  '';
 }

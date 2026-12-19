@@ -1,6 +1,5 @@
 {
   config,
-  lib,
   projDir,
   scriptsDir,
   ...
@@ -41,7 +40,7 @@
       shuffle = "mpv --shuffle --force-window --autofit-smaller=800x500 .";
       q = "exit";
       ca = "${scriptsDir}/util/camera.sh";
-      se = "SUDO_EDITOR=${lib.getExe config.programs.nixvim.build.package} sudoedit";
+      se = "SUDO_EDITOR=nvim sudoedit";
       sf = "cd ${projDir}";
       mv = "mv -iv";
       cp = "cp -iv";
