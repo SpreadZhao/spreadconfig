@@ -7,6 +7,227 @@ script_dir=${script_path%/*}
 source "$script_dir/../config/host_context.sh"
 spreadconfig_parse_target switch "$@"
 
+codex_daemon_check_active() {
+	local sock=$1
+	if [[ ! -S $sock ]]; then
+		return 0
+	fi
+	command -v perl >/dev/null 2>&1 || return 2
+
+	perl -MIO::Socket::UNIX -MMIME::Base64 -MJSON::PP -MIO::Select -e '
+		use strict;
+		use warnings;
+
+		my ($sock_path) = @ARGV;
+		my $sock = IO::Socket::UNIX->new(Type => SOCK_STREAM(), Peer => $sock_path, Timeout => 2)
+			or exit 0;
+		binmode($sock);
+		my $sel = IO::Select->new($sock);
+		my $key = encode_base64(pack("N4", map { int(rand(0xFFFFFFFF)) } 1..4), "");
+		print $sock "GET / HTTP/1.1\r\n"
+			. "Host: localhost\r\n"
+			. "Upgrade: websocket\r\n"
+			. "Connection: Upgrade\r\n"
+			. "Sec-WebSocket-Key: $key\r\n"
+			. "Sec-WebSocket-Version: 13\r\n\r\n"
+			or exit 2;
+
+		my $buf = "";
+		while ($buf !~ /\r\n\r\n/) {
+			$sel->can_read(2) or exit 2;
+			my $n = sysread($sock, my $chunk, 4096);
+			exit 2 unless $n;
+			$buf .= $chunk;
+		}
+		my ($hdr, $rest) = split(/\r\n\r\n/, $buf, 2);
+		exit 2 unless $hdr =~ m{\AHTTP/1\.1 101\b};
+		$buf = $rest;
+
+		sub recv_exact {
+			my ($need) = @_;
+			while (length($buf) < $need) {
+				$sel->can_read(2) or exit 2;
+				my $n = sysread($sock, my $chunk, 4096);
+				exit 2 unless $n;
+				$buf .= $chunk;
+			}
+			return substr($buf, 0, $need, "");
+		}
+
+		sub send_frame {
+			my ($opcode, $payload) = @_;
+			my $len = length($payload);
+			my $frame = pack("C", 0x80 | $opcode);
+			if ($len < 126) { $frame .= pack("C", 0x80 | $len); }
+			elsif ($len < 65536) { $frame .= pack("Cn", 0x80 | 126, $len); }
+			else { $frame .= pack("CQ>", 0x80 | 127, $len); }
+			my @mask = map { int(rand(256)) } 1..4;
+			$frame .= pack("C4", @mask);
+			my $masked = "";
+			for my $i (0 .. $len - 1) {
+				$masked .= chr(ord(substr($payload, $i, 1)) ^ $mask[$i % 4]);
+			}
+			print $sock $frame . $masked or exit 2;
+		}
+
+		sub recv_msg {
+			my $acc = "";
+			while (1) {
+				my ($b1, $b2) = unpack("CC", recv_exact(2));
+				my $fin = ($b1 & 0x80) != 0;
+				my $op  = $b1 & 0x0f;
+				my $msk = ($b2 & 0x80) != 0;
+				my $len = $b2 & 0x7f;
+				$len = unpack("n", recv_exact(2)) if $len == 126;
+				$len = unpack("Q>", recv_exact(8)) if $len == 127;
+				my $mask = $msk ? recv_exact(4) : undef;
+				my $data = recv_exact($len);
+				if (defined $mask) {
+					my @m = unpack("C4", $mask);
+					my $out = "";
+					for my $i (0 .. $len - 1) {
+						$out .= chr(ord(substr($data, $i, 1)) ^ $m[$i % 4]);
+					}
+					$data = $out;
+				}
+				if ($op == 9) { send_frame(10, $data); next; }
+				if ($op == 10) { next; }
+				if ($op == 8) { exit 2; }
+				$acc .= $data if $op == 1 || $op == 0;
+				if ($fin && ($op == 1 || $op == 0)) {
+					my $msg = eval { decode_json($acc) };
+					exit 2 unless ref($msg) eq "HASH";
+					return $msg;
+				}
+			}
+		}
+
+		my $next_id = 1;
+		sub rpc {
+			my ($method, $params) = @_;
+			my $id = $next_id++;
+			send_frame(1, encode_json({ jsonrpc => "2.0", id => $id, method => $method, params => $params }));
+			while (1) {
+				my $m = recv_msg();
+				return $m if !exists $m->{method} && defined $m->{id} && $m->{id} eq $id;
+			}
+		}
+
+		my $init = rpc("initialize", { clientInfo => { name => "sns", version => "1" } });
+		exit 2 if $init->{error};
+		send_frame(1, encode_json({ jsonrpc => "2.0", method => "initialized", params => {} }));
+
+		my @loaded;
+		my $cursor;
+		while (1) {
+			my $params = defined $cursor ? { cursor => $cursor } : {};
+			my $res = rpc("thread/loaded/list", $params);
+			exit 2 if $res->{error} || ref($res->{result}) ne "HASH";
+			my $data = $res->{result}{data};
+			exit 2 unless ref($data) eq "ARRAY";
+			push @loaded, @$data;
+			$cursor = $res->{result}{nextCursor};
+			last unless defined $cursor && length($cursor);
+		}
+
+		for my $tid (@loaded) {
+			my $res = rpc("thread/read", { threadId => $tid, includeTurns => JSON::PP::false });
+			exit 2 if $res->{error} || ref($res->{result}) ne "HASH";
+			my $status = $res->{result}{thread}{status};
+			exit 1 if ref($status) eq "HASH" && ($status->{type} // "") eq "active";
+		}
+
+		exit 0;
+	' "$sock"
+}
+
+codex_cleanup_legacy_gcroot() {
+	local pkg_dir=$1 current_target
+	if [[ -L $pkg_dir/nix-gcroot ]]; then
+		current_target=$(readlink -f "$pkg_dir/current" 2>/dev/null || true)
+		if [[ $current_target != /nix/store/* ]]; then
+			rm -f "$pkg_dir/nix-gcroot"
+		fi
+	fi
+}
+
+codex_update_daemons() {
+	local codex_bin=$1 codex_changed=$2
+	local codex_version profiles_dir codex_home profile_name
+	local pkg_dir sock current_target installed_version running_version version_json
+	local probe_rc
+
+	codex_version=$(awk '$1 == "codex" { print $2 }' "$agents_profile/versions" 2>/dev/null || true)
+	profiles_dir=${XDG_DATA_HOME:-$HOME/.local/share}/codex/profiles
+	[[ -d $profiles_dir ]] || return 0
+
+	for codex_home in "$profiles_dir"/*; do
+		[[ -d $codex_home ]] || continue
+		profile_name=${codex_home##*/}
+		pkg_dir=$codex_home/packages/app-server-daemon
+		sock=$codex_home/app-server-control/app-server-control.sock
+		if [[ ! -d $pkg_dir && ! -S $sock ]]; then
+			continue
+		fi
+
+		current_target=$(readlink -f "$pkg_dir/current" 2>/dev/null || true)
+		installed_version=
+		if [[ -r $pkg_dir/current/codex-package.json ]] && command -v jq >/dev/null 2>&1; then
+			installed_version=$(jq -r '.version // empty' "$pkg_dir/current/codex-package.json" 2>/dev/null || true)
+		fi
+
+		if ((codex_changed == 0)) && [[ $current_target != /nix/store/* && -n $codex_version && $installed_version == "$codex_version" ]]; then
+			running_version=
+			if [[ -S $sock ]] && command -v jq >/dev/null 2>&1; then
+				version_json=$(env -u CODEX_SQLITE_HOME CODEX_HOME="$codex_home" CODEX_CLI_PATH="$codex_bin" \
+					"$codex_bin" app-server daemon version 2>/dev/null || true)
+				running_version=$(jq -r '.appServerVersion // empty' <<<"$version_json" 2>/dev/null || true)
+			fi
+			if [[ -z $running_version || $running_version == "$codex_version" ]]; then
+				codex_cleanup_legacy_gcroot "$pkg_dir"
+				continue
+			fi
+		fi
+
+		probe_rc=0
+		codex_daemon_check_active "$sock" || probe_rc=$?
+
+		if ((probe_rc == 0)); then
+			echo "sns: codex ($profile_name): updating daemon to ${codex_version:-latest}"
+			if (
+				umask 077
+				env -u CODEX_SQLITE_HOME CODEX_HOME="$codex_home" CODEX_CLI_PATH="$codex_bin" \
+					"$codex_bin" app-server daemon update --from-cli --yes
+			); then
+				codex_cleanup_legacy_gcroot "$pkg_dir"
+			else
+				echo "sns: codex ($profile_name): daemon update failed" >&2
+			fi
+		else
+			if ((probe_rc == 1)); then
+				echo "sns: codex ($profile_name): active task(s) detected; confirm daemon update"
+			else
+				echo "sns: codex ($profile_name): could not check active tasks; confirm daemon update" >&2
+			fi
+
+			if [[ ! -t 0 ]]; then
+				echo "sns: codex ($profile_name): non-interactive shell; run codex-$profile_name app-server daemon update --from-cli manually" >&2
+				continue
+			fi
+
+			if (
+				umask 077
+				env -u CODEX_SQLITE_HOME CODEX_HOME="$codex_home" CODEX_CLI_PATH="$codex_bin" \
+					"$codex_bin" app-server daemon update --from-cli
+			); then
+				codex_cleanup_legacy_gcroot "$pkg_dir"
+			else
+				echo "sns: codex ($profile_name): daemon update skipped or failed" >&2
+			fi
+		fi
+	done
+}
+
 if [[ $profile == agents ]]; then
 	build=(nix build --no-link --no-update-lock-file "path:$flake_dir")
 	if [[ -n ${SPREADCONFIG_AGENTS_LOCK_FILE:-} ]]; then
@@ -35,6 +256,12 @@ if [[ $profile == agents ]]; then
 		! systemctl --user try-restart 'antigravity-remote-control-*.service'; then
 		echo "sns: agents installed, but the Antigravity service restart failed" >&2
 	fi
+
+	codex_changed=0
+	if [[ -n $previous && ! $previous/codex/bin/codex -ef $agents_profile/codex/bin/codex ]]; then
+		codex_changed=1
+	fi
+	codex_update_daemons "$agents_profile/codex/bin/codex" "$codex_changed"
 	exit 0
 fi
 

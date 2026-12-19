@@ -9,11 +9,11 @@
         "systems": "systems"
       },
       "locked": {
-        "lastModified": 1797586070,
-        "narHash": "sha256-WDO/pgV4Jt1F1QKvyfw94OFRf2u3HsE48UF/uyMXKyQ=",
+        "lastModified": 1797653163,
+        "narHash": "sha256-N6LxTUBvVQw+0UZg4nOFwxqSxfCc8oRgooTvxsyC2YY=",
         "owner": "Moraxyc",
         "repo": "nur-packages",
-        "rev": "8f42b8140f1bb5874ce4f39c1d9f9880bbbde17e",
+        "rev": "99cd7f321f988cce9b84fd5f579c80789ec6f8b9",
         "type": "github"
       },
       "original": {
@@ -30,11 +30,11 @@
         "systems": "systems_2"
       },
       "locked": {
-        "lastModified": 1797600816,
-        "narHash": "sha256-w/dH4Uzt0ypRGBcsXFR01zXPpxtxylFTApEk2jZnuFs=",
+        "lastModified": 1797627679,
+        "narHash": "sha256-0qjYiq+Pv8doxPmH5+ITSX2uDJVgiQLGg287gXNFBIc=",
         "owner": "sadjow",
         "repo": "claude-code-nix",
-        "rev": "699cec21c3ebc9c7f02fbd86d961716dfbcbb38b",
+        "rev": "ebf398901699f0370c91c51baf6a8e460bd3dc62",
         "type": "github"
       },
       "original": {
