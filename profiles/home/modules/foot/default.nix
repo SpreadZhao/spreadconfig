@@ -10,7 +10,10 @@
   theme_cyan,
   theme_white,
   theme_bright_dark,
+  theme_bright_background,
+  theme_bright_red,
   theme_bright_blue,
+  theme_bright_white,
   fontFamilies,
   fontSizes,
   ...
@@ -50,9 +53,9 @@
     [colors-dark]
     alpha=1.0
     alpha-mode=default
-    foreground=ffffff
-    background=000000
-    cursor=171616 adaeac
+    foreground=${theme_bright_white}
+    background=${theme_background}
+    cursor=${theme_background} ${theme_white}
     flash=7f7f00
     flash-alpha=0.5
 
@@ -74,18 +77,18 @@
     bright4=${theme_bright_blue}
     bright5=e49ad8
     bright6=5fe0c6
-    bright7=ffffff
+    bright7=${theme_bright_white}
 
-    selection-foreground=adaeac
+    selection-foreground=${theme_white}
     selection-background=264e77
 
     dim-blend-towards=black
-    scrollback-indicator=171616 ${theme_bright_blue}
-    search-box-no-match=171616 f44747
-    search-box-match=adaeac 262626
+    scrollback-indicator=${theme_background} ${theme_bright_blue}
+    search-box-no-match=${theme_background} ${theme_bright_red}
+    search-box-match=${theme_white} ${theme_bright_background}
 
-    jump-labels=171616 e6e6aa
-    urls=47a2ed
+    jump-labels=${theme_background} ${theme_yellow}
+    urls=${theme_blue}
 
     [cursor]
     style=beam
@@ -114,8 +117,5 @@
     find-next=Control+Shift+n
   '';
 
-  home.sessionVariables = {
-    TERMINAL = "foot";
-    TERM = "foot";
-  };
+  home.sessionVariables.TERMINAL = "foot";
 }

@@ -1,9 +1,7 @@
-{ pkgs, lib, ... }:
+{ pkgs, ... }:
 
 {
   home.packages = [ pkgs.rnote ];
 
-  xdg.mimeApps.defaultApplications = lib.genAttrs [
-    "application/rnote"
-  ] (_: "com.github.flxzt.rnote.desktop");
+  xdg.mimeApps.defaultApplications."application/rnote" = "com.github.flxzt.rnote.desktop";
 }

@@ -86,7 +86,7 @@ in
         ];
       };
       fontSizes = lib.recursiveUpdate (scaleFontSizes baseFontSizes) (hostHomeProfile.fontSizes or { });
-      theme_tranparent = "00000000";
+      theme_transparent = "00000000";
       theme_radius = "0";
       inherit
         projDir

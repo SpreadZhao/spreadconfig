@@ -35,8 +35,6 @@
         max-width = 1000;
         max-height = 500;
         max-icon-size = 64;
-        anchor = "top-right";
-        stacking-order = "bottom-up";
         selection-helper-uses-null-separator = "yes";
         selection-helper = "fuzzel --dmenu0";
         border-radius = "${theme_radius}";
@@ -67,8 +65,6 @@
     comment = "Dismiss all active notifications";
     exec = "${config.services.fnott.package}/bin/fnottctl dismiss all";
     type = "Application";
-    terminal = false;
-    icon = "";
   };
 
   xdg.dataFile = {

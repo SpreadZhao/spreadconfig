@@ -8,10 +8,5 @@
     package = pkgs.adwaita-icon-theme;
     gtk.enable = true;
     x11.enable = true;
-    dotIcons.enable = true;
-    hyprcursor = {
-      enable = false;
-      size = 36;
-    };
   };
 }

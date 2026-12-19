@@ -2,7 +2,6 @@
   inputs,
   lib,
   pkgs,
-  appEntries,
   host,
   theme_blue,
   theme_bright_red,
@@ -26,7 +25,6 @@ let
 in
 {
   imports = [ inputs.spreadless.homeManagerModules.slstatus ];
-  spreadconfig.scriptFiles = appEntries "slstatus" "scripts";
   programs.slstatus = {
     interval = 9000;
     unknownStr = "-";

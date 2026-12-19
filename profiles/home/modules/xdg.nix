@@ -7,7 +7,6 @@
       enable = true;
       readOnly = true;
     };
-    mime.enable = true;
     mimeApps = {
       enable = true;
       # This ordered list is the desktop-wide fallback preference. Explicit

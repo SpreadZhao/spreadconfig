@@ -1,6 +1,6 @@
 {
   theme_background,
-  theme_tranparent,
+  theme_transparent,
   theme_bright_dark,
   theme_blue,
   theme_bright_yellow,
@@ -26,21 +26,21 @@
 
       color = "${theme_background}";
 
-      inside-color = "${theme_tranparent}";
-      inside-clear-color = "${theme_tranparent}";
-      inside-caps-lock-color = "${theme_tranparent}";
-      inside-ver-color = "${theme_tranparent}";
-      inside-wrong-color = "${theme_tranparent}";
+      inside-color = "${theme_transparent}";
+      inside-clear-color = "${theme_transparent}";
+      inside-caps-lock-color = "${theme_transparent}";
+      inside-ver-color = "${theme_transparent}";
+      inside-wrong-color = "${theme_transparent}";
 
-      line-color = "${theme_tranparent}";
-      line-clear-color = "${theme_tranparent}";
-      line-caps-lock-color = "${theme_tranparent}";
-      line-ver-color = "${theme_tranparent}";
-      line-wrong-color = "${theme_tranparent}";
+      line-color = "${theme_transparent}";
+      line-clear-color = "${theme_transparent}";
+      line-caps-lock-color = "${theme_transparent}";
+      line-ver-color = "${theme_transparent}";
+      line-wrong-color = "${theme_transparent}";
 
-      separator-color = "${theme_tranparent}";
-      layout-bg-color = "${theme_tranparent}";
-      layout-border-color = "${theme_tranparent}";
+      separator-color = "${theme_transparent}";
+      layout-bg-color = "${theme_transparent}";
+      layout-border-color = "${theme_transparent}";
       # Ring
 
       ring-color = "${theme_bright_dark}";

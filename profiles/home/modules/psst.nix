@@ -10,6 +10,7 @@
   theme_bright_white,
   theme_blue,
   theme_bright_blue,
+  theme_radius,
   ...
 }:
 
@@ -33,22 +34,22 @@ in
         background "#${theme_background}"
         text "#${theme_bright_white}"
         border "#${theme_bright_dark}"
-        radius 0
+        radius ${theme_radius}
 
         title { size ${toString (fontSizes.gtk + 8)} }
         field {
             font "${fontFamilies.mono}"
             size ${toString fontSizes.gtk}
-            radius 0
+            radius ${theme_radius}
             focus { border "#${theme_blue}" }
         }
         confirm {
             background "#${theme_blue}"
             text "#${theme_bright_white}"
-            radius 0
+            radius ${theme_radius}
             hover { background "#${theme_bright_blue}" }
         }
-        cancel { radius 0 }
+        cancel { radius ${theme_radius} }
     }
   '';
 

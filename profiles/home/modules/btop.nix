@@ -10,7 +10,6 @@
     package = if host.gpu.hasNvidia then pkgs.btop.override { cudaSupport = true; } else pkgs.btop;
     settings = {
       theme_background = false;
-      truecolor = true;
       vim_keys = true;
     }
     // (

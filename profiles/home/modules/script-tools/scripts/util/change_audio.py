@@ -37,7 +37,7 @@ def main():
     section = ("Sinks", "Sources")[kind]
     entries = list(devices(section))
     if entries:
-        index = choose(f"Select {section[:-1]}", [label for _, label in entries])
+        index = choose(f"Select {section[:-1]}: ", [label for _, label in entries])
         if index is not None:
             subprocess.run(["wpctl", "set-default", entries[index][0]], check=True)
 

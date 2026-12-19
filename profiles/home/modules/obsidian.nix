@@ -1,9 +1,7 @@
-{ pkgs, lib, ... }:
+{ pkgs, ... }:
 
 {
   home.packages = [ pkgs.obsidian ];
 
-  xdg.mimeApps.defaultApplications = lib.genAttrs [
-    "x-scheme-handler/obsidian"
-  ] (_: "obsidian.desktop");
+  xdg.mimeApps.defaultApplications."x-scheme-handler/obsidian" = "md.obsidian.Obsidian.desktop";
 }

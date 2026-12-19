@@ -10,7 +10,6 @@
         copy-command = "wl-copy";
         annotation-size-factor = 1;
         output-filename = "${config.xdg.userDirs.pictures}/satty/satty-%Y%m%d-%H%M%S.png";
-        save-after-copy = false;
         default-hide-toolbars = false;
         focus-toggles-toolbars = false;
         default-fill-shapes = false;

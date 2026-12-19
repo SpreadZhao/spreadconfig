@@ -285,7 +285,7 @@ def format_row(index, icon, agent, title, body, width):
     body_width = sum(map(cells, body[:available]))
     title = clip(title, max(1, available // 3, available - body_width))
     body = clip(body, available - sum(map(cells, title)))
-    color = "#e5c07b" if icon == QUESTION else "#61afef"
+    color = "#e6e6aa" if icon == QUESTION else "#47a2ed"
     return f"#[fg={color}]{prefix}", f"{title} {body}"
 
 

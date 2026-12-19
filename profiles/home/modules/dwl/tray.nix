@@ -13,8 +13,5 @@
     systemdTarget = "dwl-session.target";
   };
 
-  home.packages = [
-    pkgs.jq
-    pkgs.systemd
-  ];
+  home.packages = [ pkgs.jq ];
 }

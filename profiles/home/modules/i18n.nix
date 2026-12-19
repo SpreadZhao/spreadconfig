@@ -1,4 +1,5 @@
 {
+  fontFamilies,
   inputs,
   pkgs,
   ...
@@ -115,9 +116,9 @@ in
           classicui.globalSection = {
             "Vertical Candidate List" = false;
             WheelForPaging = true;
-            Font = "\"Noto Sans 18\"";
-            MenuFont = "\"Noto Sans 10\"";
-            TrayFont = "\"Noto Sans 10\"";
+            Font = "\"${fontFamilies.sans} 18\"";
+            MenuFont = "\"${fontFamilies.sans} 10\"";
+            TrayFont = "\"${fontFamilies.sans} 10\"";
             TrayOutlineColor = "#000000";
             TrayTextColor = "#ffffff";
             PreferTextIcon = true;

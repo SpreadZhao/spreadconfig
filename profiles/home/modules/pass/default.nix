@@ -16,7 +16,5 @@
     name = "pmenu";
     exec = "${scriptsDir}/util/bin/pmenu";
     type = "Application";
-    icon = "";
-    terminal = false;
   };
 }

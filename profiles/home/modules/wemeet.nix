@@ -1,9 +1,7 @@
-{ pkgs, lib, ... }:
+{ pkgs, ... }:
 
 {
   home.packages = [ pkgs.wemeet ];
 
-  xdg.mimeApps.defaultApplications = lib.genAttrs [
-    "x-scheme-handler/wemeet"
-  ] (_: "wemeetapp.desktop");
+  xdg.mimeApps.defaultApplications."x-scheme-handler/wemeet" = "wemeetapp.desktop";
 }

@@ -13,7 +13,7 @@ let
   restoreDisplays = "${pkgs.wlopm}/bin/wlopm --on '*'";
   # Nix's swaylock wrapper changes the process name but preserves argv[0].
   isLocked = "${pkgs.procps}/bin/pgrep -u \"$(${pkgs.coreutils}/bin/id -u)\" -f '^([^ ]*/)?swaylock( |$)' > /dev/null";
-  lock = "${isLocked} || ${pkgs.swaylock}/bin/swaylock -f";
+  lock = "${isLocked} || ${pkgs.swaylock}/bin/swaylock";
 in
 
 {

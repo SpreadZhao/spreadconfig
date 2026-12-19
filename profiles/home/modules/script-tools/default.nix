@@ -15,7 +15,6 @@
     name = "Change Audio Device";
     type = "Application";
     exec = "${pkgs.python3}/bin/python3 ${scriptsDir}/util/change_audio.py";
-    icon = "";
     categories = [
       "AudioVideo"
       "Utility"

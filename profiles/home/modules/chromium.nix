@@ -1,13 +1,9 @@
-{ pkgs, lib, ... }:
-
 {
   programs.chromium = {
     enable = true;
-    package = pkgs.chromium;
+    # Avoid GPG keyring prompts on browser startup.
     commandLineArgs = [ "--password-store=basic" ];
   };
 
-  xdg.mimeApps.defaultApplications = lib.genAttrs [
-    "x-scheme-handler/chromium"
-  ] (_: "chromium-browser.desktop");
+  xdg.mimeApps.defaultApplications."x-scheme-handler/chromium" = "chromium-browser.desktop";
 }

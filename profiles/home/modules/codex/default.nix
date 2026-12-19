@@ -1,6 +1,7 @@
 {
   appSource,
   agentsProfile,
+  config,
   lib,
   pkgs,
   repoRoot,
@@ -30,10 +31,6 @@ in
         source "${agentsProfile}/codex/share/bash-completion/completions/codex.bash"
         complete -o nosort -o bashdefault -o default -F _codex codex-${name}
       '';
-      "fish/vendor_completions.d/codex-${name}.fish".text = ''
-        source "${agentsProfile}/codex/share/fish/vendor_completions.d/codex.fish"
-        complete -c codex-${name} -w codex
-      '';
     }) profileNames
   );
 
@@ -42,7 +39,7 @@ in
   # overwrites an existing regular file. Delete a profile's config.toml and
   # activate again to re-seed it.
   home.activation.seedCodexConfigs = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
-    data_home="''${XDG_DATA_HOME:-$HOME/.local/share}"
+    data_home=${lib.escapeShellArg config.xdg.dataHome}
     ${lib.concatMapStringsSep "\n" (profile: ''
       dest="$data_home/codex/profiles/${profile}/config.toml"
       if [ -f "$dest" ] && [ ! -L "$dest" ]; then

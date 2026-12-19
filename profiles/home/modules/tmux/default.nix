@@ -4,7 +4,6 @@
   config,
   lib,
   pkgs,
-  projDir,
   repoLink,
   scriptsDir,
   theme_background,
@@ -27,8 +26,6 @@
     comment = "Attach to an unattached tmux session";
     exec = "${scriptsDir}/util/tmux_attach.sh";
     type = "Application";
-    icon = "";
-    terminal = false;
   };
 
   systemd.user.services.agent-notify = {
@@ -97,7 +94,7 @@
       set -g window-status-bell-style 'bg=#${theme_bright_red},fg=#${theme_bright_white}'
       set-hook -g pane-title-changed 'refresh-client -S'
       set-hook -g pane-mode-changed 'if -F "#{pane_in_mode}" "set -p cursor-style block" "set -p cursor-style default"'
-      bind Space run-shell -C 'display-popup -x P -y P -w #{pane_width} -h #{pane_height} -B -E -e "TMUX_SCROLLBACK_PANE=#{pane_id}" -e "TMUX_SCROLLBACK_CX=#{cursor_x}" -e "TMUX_SCROLLBACK_CY=#{cursor_y}" -e "TMUX_SCROLLBACK_PH=#{pane_height}" nvim -S ${projDir}/${appSource "tmux" "files/scrollback.lua"}'
+      bind Space run-shell -C 'display-popup -x P -y P -w #{pane_width} -h #{pane_height} -B -E -e "TMUX_SCROLLBACK_PANE=#{pane_id}" -e "TMUX_SCROLLBACK_CX=#{cursor_x}" -e "TMUX_SCROLLBACK_CY=#{cursor_y}" -e "TMUX_SCROLLBACK_PH=#{pane_height}" nvim -S ${config.xdg.configHome}/tmux/scrollback.lua'
       bind -T copy-mode-vi v { send-keys -X rectangle-off; send-keys -X begin-selection }
       bind -T copy-mode-vi V send-keys -X select-line
       bind -T copy-mode-vi C-v { if -F "#{selection_present}" { send-keys -X rectangle-toggle } { send-keys -X rectangle-on; send-keys -X begin-selection } }
