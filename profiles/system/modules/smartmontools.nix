@@ -3,8 +3,5 @@
 {
   environment.systemPackages = [ pkgs.smartmontools ];
 
-  services.smartd = {
-    enable = true;
-    autodetect = true;
-  };
+  services.smartd.enable = true;
 }

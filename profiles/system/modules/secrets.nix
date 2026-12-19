@@ -9,12 +9,10 @@
 
   sops = {
     defaultSopsFile = repoRoot + "/secrets/secrets.yaml";
-    defaultSopsFormat = "yaml";
 
     # Provision once with scripts/sops-key init (before installation/rebuild).
     age = {
       keyFile = "/var/lib/sops-nix/key.txt";
-      generateKey = false;
       sshKeyPaths = [ ];
     };
     gnupg.sshKeyPaths = [ ];

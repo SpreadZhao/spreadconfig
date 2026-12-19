@@ -11,12 +11,7 @@
     inputs.textbridge.nixosModules.server
   ];
 
-  services.textbridge.server = {
-    enable = true;
-    listenHost = "0.0.0.0";
-    port = 17321;
-    discovery.port = 17322;
-  };
+  services.textbridge.server.enable = true;
 
   services.textbridge.bluetooth = {
     # The TextBridge module itself enables hardware.bluetooth. Reading that
@@ -25,7 +20,6 @@
       host.profile.nixos.bluetooth.enable
       && host.capabilities.bluetooth != false
       && host.profile.nixos.textbridge.bluetooth.enable;
-    channel = 22;
   };
 
   # Restrict these shared user units to spreadzhao, who owns the Fcitx socket.
