@@ -58,44 +58,32 @@ config_fzf() {
 
     export FZF_COMPLETION_DIR_OPTS='--walker dir,follow'
 
-    export FZF_DEFAULT_OPTS=" \
-    --color=bg:#000000,bg+:#3a3a3a \
-    --color=fg:#ADAEAC,fg+:#ADAEAC \
-    --color=hl:#47A2ED,hl+:#47A2ED \
-    --color=prompt:#CC85C6,pointer:#47CCB1 \
-    --color=marker:#E6E6AA \
-    --color=header:#CC85C6,info:#6A9955 \
-    --color=spinner:#47CCB1 \
-    --color=selected-bg:#262626 \
-    --color=border:#7C7C7C,label:#ADAEAC"
+    # Only add preview for bare interactive runs; keep piped/optioned calls untouched.
+    fzf() {
+        if [[ -t 0 && $# -eq 0 ]]; then
+            command fzf --preview '"$SCRIPT_HOME/config/preview_file.sh" {} "${FZF_PREVIEW_COLUMNS:-80}" "${FZF_PREVIEW_LINES:-24}"'
+        else
+            command fzf "$@"
+        fi
+    }
 
     _fzf_comprun() {
         local command=$1
         shift
         case "$command" in
-        cd)
-            fzf --preview 'eza --tree --color=always {} | head -200' "$@"
-            ;;
         export | unset)
-            fzf --preview 'printenv -- {}' "$@"
+            command fzf --preview 'printenv -- {}' "$@"
             ;;
         ssh)
-            fzf --preview 'dig {}' "$@"
+            command fzf --preview 'ssh -G {}' "$@"
             ;;
         *)
-            fzf --preview '
-                if [ -d {} ]; then
-                    eza --tree --color=always {} | head -200
-                else
-                    "$SCRIPT_HOME/config/fzf_preview.sh" {}
-                fi
-            ' "$@"
+            command fzf --preview '"$SCRIPT_HOME/config/preview_file.sh" {} "${FZF_PREVIEW_COLUMNS:-80}" "${FZF_PREVIEW_LINES:-24}"' "$@"
             ;;
         esac
     }
 }
 
-# Initialize after config_fzf so fzf-tab inherits FZF_DEFAULT_OPTS.
 config_fzf_tab() {
     zmodload zsh/complist
 
@@ -103,9 +91,9 @@ config_fzf_tab() {
     zstyle ':completion:*' cache-path "$XDG_CACHE_HOME/zsh/.zcompcache"
 
     zstyle ':completion:*' complete true
-    zle -C alias-expension complete-word _generic
-    bindkey '^Xa' alias-expension
-    zstyle ':completion:alias-expension:*' completer _expand_alias
+    zle -C alias-expansion complete-word _generic
+    bindkey '^Xa' alias-expansion
+    zstyle ':completion:alias-expansion:*' completer _expand_alias
 
     zstyle ':completion:*' complete-options true
 
@@ -133,7 +121,7 @@ config_fzf_tab() {
 
     zstyle ':completion:*' completer _extensions _complete _approximate
 
-    zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza -1 --color=always $realpath'  # Preview cd targets with eza
+    zstyle ':fzf-tab:complete:*:*' fzf-preview '[ -e "$realpath" ] && "$SCRIPT_HOME/config/preview_file.sh" "$realpath" "${FZF_PREVIEW_COLUMNS:-80}" "${FZF_PREVIEW_LINES:-24}"'
     zstyle ':fzf-tab:*' use-fzf-default-opts yes                                    # Use FZF_DEFAULT_OPTS
     zstyle ':fzf-tab:*' switch-group '<' '>'                                        # Switch completion groups with < >
 }
@@ -159,20 +147,14 @@ config_foot() {
 
 }
 
-config_other() {
-    source <(tdl completion zsh)
-}
-
 config_cursor_mode
 config_prompt
 config_fzf
-config_fzf_tab          # Must be loaded after FZF config
+config_fzf_tab
 config_foot
-config_other
 
 unset -f config_cursor_mode
 unset -f config_prompt
 unset -f config_fzf
 unset -f config_fzf_tab
 unset -f config_foot
-unset -f config_other

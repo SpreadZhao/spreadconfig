@@ -2,7 +2,6 @@
   appEntries,
   repoTree,
   pkgs,
-  lib,
   ...
 }:
 
@@ -13,7 +12,5 @@
 
   xdg.configFile."lf".source = repoTree "lf" (appEntries "lf" "files");
 
-  xdg.mimeApps.defaultApplications = lib.genAttrs [
-    "inode/directory"
-  ] (_: "lf.desktop");
+  xdg.mimeApps.defaultApplications."inode/directory" = "lf.desktop";
 }

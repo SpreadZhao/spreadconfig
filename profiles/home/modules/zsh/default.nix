@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  projDir,
   scriptsDir,
   ...
 }:
@@ -20,8 +21,6 @@
       append = true;
       extended = true;
       findNoDups = true;
-      share = true;
-      save = 50000;
       size = 50000;
     };
     shellAliases = {
@@ -43,7 +42,7 @@
       q = "exit";
       ca = "${scriptsDir}/util/camera.sh";
       se = "SUDO_EDITOR=${lib.getExe config.programs.nixvim.build.package} sudoedit";
-      sf = "cd ~/workspaces/spreadconfig";
+      sf = "cd ${projDir}";
       mv = "mv -iv";
       cp = "cp -iv";
       mkdir = "mkdir -v";
@@ -53,6 +52,8 @@
       ts = "gio trash";
       rsync = "rsync --progress";
     };
-    shellGlobalAliases = { };
+    shellGlobalAliases = {
+      "--help" = "--help 2>&1 | bat --language=help --style=plain";
+    };
   };
 }

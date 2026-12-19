@@ -1,10 +1,8 @@
 set drawbox
 set icons
-set ignorecase
 set relativenumber
-set smartcase
-set previewer ~/.config/lf/pv.sh
-set errorfmt "\033[1;38;2;243;139;168m%s\033[0m"
+set previewer ~/scripts/config/preview_file.sh
+set errorfmt "\033[1;38;2;188;63;60m%s\033[0m"
 set selectfmt "\033[7;38;2;71;162;237m"
 set visualfmt "\033[7;38;2;71;204;177m"
 set copyfmt "\033[7;38;2;230;230;170m"
@@ -12,7 +10,6 @@ set cutfmt "\033[7;38;2;188;63;60m"
 set shell zsh
 set shellopts '-euy'
 set ifs "\n"
-set filesep "\n"
 set info custom
 
 cmd on-init :{{
@@ -50,13 +47,6 @@ cmd on-load &{{
     done
 
     lf -remote "send $id :$cmds"
-
-    fmt="$(STARSHIP_SHELL= starship prompt | sed 's/\\/\\\\/g;s/"/\\"/g')"
-    lf -remote "send $id set promptfmt \"$fmt\""
-}}
-
-cmd on-select &{{
-    set user_preview_offset 1
 }}
 
 cmd on-cd &{{
@@ -67,7 +57,8 @@ cmd on-cd &{{
 
 cmd on-quit ${{
     marks=~/.local/share/lf/marks
-    sed -i "/^'/d" "$marks"
+    mkdir -p -- "${marks%/*}"
+    [ -f "$marks" ] && sed -i "/^'/d" "$marks"
     echo "':$PWD" >> "$marks"
 }}
 
@@ -121,6 +112,7 @@ cmd select-files select-type f
 cmd bulk-rename ${{
     old="$(mktemp)"
     new="$(mktemp)"
+    trap 'rm -f -- "$old" "$new"' EXIT
     if [ -n "$fs" ]; then
         fs="$(basename -a -- $fs)"
     else
@@ -138,7 +130,6 @@ cmd bulk-rename ${{
         fi
         mv -- "$src" "$dst"
     done
-    rm -- "$old" "$new"
     lf -remote "send $id unselect"
 }}
 
@@ -185,10 +176,10 @@ cmd save ${{
 }}
 
 cmd open &{{
-    mime_type="$(xdg-mime query filetype "$fx")"
+    mime_type="$(xdg-mime query filetype "$f")"
     case "$mime_type" in
         text/*)
-            footclient -a "nvim" -T "nvim" -- nvim "$fx"
+            footclient -a "nvim" -T "nvim" -- nvim -- $fx
         ;;
         *)
             xdg-open $fx

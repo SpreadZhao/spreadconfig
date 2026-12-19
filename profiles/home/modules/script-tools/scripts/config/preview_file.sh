@@ -1,8 +1,29 @@
 #!/usr/bin/env bash
+set -euo pipefail
+
+tmp_img=""
+trap 'rm -f -- "$tmp_img"' EXIT
 
 file="$1"
 width="${2:-${FZF_PREVIEW_COLUMNS:-80}}"
 height="${3:-${FZF_PREVIEW_LINES:-24}}"
+
+if [[ ! -e $file ]]; then
+	exit 0
+fi
+
+if [[ -d $file ]]; then
+	# eza sorts the entire subtree before printing, so bound depth and wall time.
+	if ! timeout 1s eza --tree --level=2 --color=always -- "$file" | head -n 200; then
+		pipe_status=("${PIPESTATUS[@]}")
+		if [[ ${pipe_status[0]} -eq 124 ]]; then
+			eza -1 --color=always -- "$file" | head -n 200 || [[ ${PIPESTATUS[0]} -eq 141 && ${PIPESTATUS[1]} -eq 0 ]]
+		elif [[ ${pipe_status[0]} -ne 141 || ${pipe_status[1]} -ne 0 ]]; then
+			exit 1
+		fi
+	fi
+	exit 0
+fi
 
 show_by_chafa() {
 	img="$1"
@@ -48,8 +69,6 @@ preview_thumbnail() {
 	if ffmpegthumbnailer -i "$file" -o "$tmp_img" -s 0 2>/dev/null; then
 		show_by_chafa "$tmp_img" "$width" "$height"
 	fi
-
-	rm -f "$tmp_img"
 }
 
 preview_webp() {
@@ -62,8 +81,6 @@ preview_webp() {
 	if magick "${file}[0]" "$tmp_img" 2>/dev/null; then
 		show_by_chafa "$tmp_img" "$width" "$height"
 	fi
-
-	rm -f "$tmp_img"
 }
 
 preview_bat() {

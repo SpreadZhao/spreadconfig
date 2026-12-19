@@ -26,7 +26,7 @@
         source ${scriptsDir}/config/widgets.zsh
       ''
       ''
-        # fzf-tab reads the completion preferences and FZF_DEFAULT_OPTS above.
+        # fzf-tab reads the completion preferences above and FZF_DEFAULT_OPTS from the session.
         source ${pkgs.zsh-fzf-tab}/share/fzf-tab/fzf-tab.plugin.zsh
       ''
       ''

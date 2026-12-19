@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
+set -euo pipefail
 
 case "$1" in
-ShowFolders | ShowItems | ShowItemProperties)
+ShowFolders | ShowItems)
     shift
     for file in "$@"; do
         escaped=${file//\\/\\\\}
