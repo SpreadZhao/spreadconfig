@@ -15,13 +15,17 @@
       url = "github:nix-community/home-manager/master";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    nixos-hardware.url = "github:NixOS/nixos-hardware/master";
+    nixos-hardware = {
+      url = "github:NixOS/nixos-hardware/master";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     sops-nix = {
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     nixvim = {
       url = "github:nix-community/nixvim";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
     log-highlight = {
       url = "github:fei6409/log-highlight.nvim";
@@ -177,7 +181,7 @@
 
       checks.x86_64-linux.workspace-skills = repoWorkspace.checks.x86_64-linux.workspace;
 
-      devShells = repoWorkspace.devShells;
+      inherit (repoWorkspace) devShells;
 
       nixosConfigurations = nixpkgs.lib.mapAttrs (_: mkHost) hosts;
     };
