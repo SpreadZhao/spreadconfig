@@ -82,8 +82,7 @@ in the installation shell.
 ```sh
 export NIX_CONFIG='extra-experimental-features = nix-command flakes
 substituters = https://mirrors.ustc.edu.cn/nix-channels/store https://mirrors.tuna.tsinghua.edu.cn/nix-channels/store https://cache.nixos.org/
-connect-timeout = 15
-download-attempts = 5'
+connect-timeout = 15'
 nix config show substituters
 curl -I --connect-timeout 10 https://mirrors.ustc.edu.cn/nix-channels/store/nix-cache-info
 ```
@@ -156,24 +155,15 @@ mkdir "hosts/$target_host" &&
 ```
 
 In `hosts/<host>/host.nix`, adjust the form factor, CPU, GPU list and
-capabilities. Use `null` for unknown capabilities. In the new host directory,
-create `nixos/profile.nix` containing `{ }` and `home.nix` containing
-`{ ... }: { }`. Start `configuration.nix` with this module.
+capabilities. Use `null` for unknown capabilities. Create `nixos/profile.nix`
+containing `{ }`, `nixos/default.nix` containing `{ }` and `home.nix`
+containing `{ }`. `profiles/system/modules/networking.nix` sets
+`networking.hostName` from `host.name`, and `profiles/system/modules/steam.nix`
+enables `hardware.graphics` with 32-bit support.
 
-```nix
-{ host, ... }:
-{
-  imports = [ ./hardware-configuration.nix ];
-  networking.hostName = host.name;
-  hardware.graphics = {
-    enable = true;
-    enable32Bit = true;
-  };
-}
-```
-
-Add drivers and any PRIME addresses for the actual hardware. To enable
-kanshi, create `home/kanshi/files/config` with the machine's output profiles.
+Add drivers and any PRIME addresses to `nixos/` for the actual hardware. To
+enable kanshi, create `home/kanshi/files/config` with the machine's output
+profiles.
 
 ### Generate the hardware configuration
 
@@ -183,7 +173,7 @@ test -f "hosts/$target_host/host.nix" &&
   cp /mnt/etc/nixos/hardware-configuration.nix "hosts/$target_host/hardware-configuration.nix"
 ```
 
-Keep the host's own `configuration.nix`. Check root, EFI, swap and encrypted
+Keep the host's own `nixos/` modules. Check root, EFI, swap and encrypted
 device UUIDs against the mounted filesystems. Review drivers and display
 profiles even when reinstalling.
 
@@ -195,7 +185,7 @@ subscription and a listener at `127.0.0.1:7897`. Disable its automatic updates
 
 For direct access, set `proxy.enable = false;` in the host's `nixos/profile.nix`.
 This also disables Clash Verge. For a LAN proxy, keep the default profile,
-save this module as `nixos/install-proxy.nix` and import it from `configuration.nix`.
+save this module as `nixos/install-proxy.nix` and import it from `nixos/default.nix`.
 
 ```nix
 { lib, ... }:
