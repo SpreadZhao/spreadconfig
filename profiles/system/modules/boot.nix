@@ -1,14 +1,9 @@
 {
-  pkgs,
   config,
   host,
   lib,
   ...
 }:
-
-let
-  virtualCamera = host.profile.nixos.virtualCamera;
-in
 
 {
   boot = {
@@ -16,20 +11,18 @@ in
       systemd-boot = {
         enable = true;
         configurationLimit = 8;
+        consoleMode = lib.mkIf host.isLaptop "2";
       };
       efi.canTouchEfiVariables = true;
     };
-    extraModulePackages = lib.optional virtualCamera.enable config.boot.kernelPackages.v4l2loopback;
-    kernelPackages = pkgs.linuxPackages;
-    kernelModules = lib.optional virtualCamera.enable "v4l2loopback";
+    kernelParams = lib.optional host.isLaptop "video=efifb:auto";
+    extraModulePackages = [ config.boot.kernelPackages.v4l2loopback ];
+    kernelModules = [ "v4l2loopback" ];
     # see:
     # https://wiki.archlinux.org/title/V4l2loopback#Loading_the_kernel_module
     # https://wiki.nixos.org/wiki/OBS_Studio#Using_the_Virtual_Camera
-    extraModprobeConfig = lib.optionalString virtualCamera.enable ''
-      options v4l2loopback devices=1 video_nr=${toString virtualCamera.videoNumber} card_label="OBS Camera" exclusive_caps=1
+    extraModprobeConfig = ''
+      options v4l2loopback devices=1 video_nr=1 card_label="OBS Camera" exclusive_caps=1
     '';
-    tmp = {
-      cleanOnBoot = false;
-    };
   };
 }

@@ -4,10 +4,6 @@
 # module evaluation.
 { name, declaration }:
 let
-  cpu = {
-    family = null;
-  }
-  // declaration.cpu;
   devices = declaration.gpu.devices;
   hasGpu = vendor: lib.any (device: device.vendor == vendor) devices;
   capabilities = {
@@ -22,17 +18,11 @@ let
       proxy.enable = true;
       bluetooth.enable = true;
       textbridge.bluetooth.enable = true;
-      upower.enable = true;
-      virtualCamera = {
-        enable = true;
-        videoNumber = 1;
-      };
     };
     home = {
       devices = {
         camera = "/dev/video0";
         battery = "BAT0";
-        backlight = null;
       };
     };
   } (declaration.profile or { });
@@ -43,15 +33,12 @@ assert require (builtins.elem declaration.formFactor [
   "laptop"
   "desktop"
 ]) "invalid formFactor";
-assert require (builtins.elem cpu.vendor [
+assert require (builtins.elem declaration.cpu.vendor [
   "intel"
   "amd"
   "arm"
   "other"
 ]) "invalid CPU vendor";
-assert require (
-  cpu.family == null || builtins.isString cpu.family
-) "CPU family must be a string or null";
 assert require (lib.all (
   device:
   builtins.elem device.vendor [
@@ -78,12 +65,10 @@ assert require (
 {
   inherit name capabilities profile;
   inherit (declaration) system formFactor modules;
-  is = candidate: name == candidate;
   isLaptop = declaration.formFactor == "laptop";
-  isDesktop = declaration.formFactor == "desktop";
-  cpu = cpu // {
-    isIntel = cpu.vendor == "intel";
-    isAmd = cpu.vendor == "amd";
+  cpu = declaration.cpu // {
+    isIntel = declaration.cpu.vendor == "intel";
+    isAmd = declaration.cpu.vendor == "amd";
   };
   gpu = {
     inherit devices;

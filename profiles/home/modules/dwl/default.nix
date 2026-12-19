@@ -1,5 +1,6 @@
 {
   config,
+  host,
   lib,
   fontFamilies,
   inputs,
@@ -43,6 +44,7 @@ in
   config = {
     wayland.windowManager.dwl = {
       enable = true;
+      touchpad.scrollFactor = lib.mkIf host.isLaptop 0.35;
       xwayland.enable = false;
       externalX11Display = ":0";
       systemd.variables = [
@@ -206,8 +208,6 @@ in
       comment = "Choose when the unlocked desktop turns the displays off";
       exec = "${scriptsDir}/dwl/lock_policy.sh";
       type = "Application";
-      icon = "";
-      terminal = false;
     };
   };
 }

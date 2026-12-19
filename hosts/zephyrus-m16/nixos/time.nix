@@ -10,8 +10,5 @@ in
 {
   networking.timeServers = lib.mkForce timeServers;
 
-  services.timesyncd = {
-    servers = timeServers;
-    fallbackServers = lib.mkForce timeServers;
-  };
+  services.timesyncd.servers = timeServers;
 }

@@ -1,5 +1,3 @@
-{ lib, ... }:
-
 {
-  services.supergfxd.enable = lib.mkDefault true;
+  services.supergfxd.enable = true;
 }

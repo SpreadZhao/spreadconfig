@@ -7,17 +7,12 @@
 }:
 
 let
-  capabilityString = value: if value == null then "unknown" else lib.boolToString value;
   devices = host.profile.home.devices;
   shellContext = {
     SPREADCONFIG_AGENTS_PROFILE = agentsProfile;
     SPREADCONFIG_CONFIGURED_HOST = host.name;
     SPREADCONFIG_CONFIGURED_REPO = projDir;
     SPREADCONFIG_CAMERA_DEVICE = if devices.camera == null then "" else devices.camera;
-    SPREADCONFIG_BATTERY_DEVICE = if devices.battery == null then "" else devices.battery;
-    SPREADCONFIG_BACKLIGHT_DEVICE = if devices.backlight == null then "" else devices.backlight;
-    SPREADCONFIG_HAS_BATTERY = capabilityString host.capabilities.battery;
-    SPREADCONFIG_HAS_BACKLIGHT = capabilityString host.capabilities.backlight;
   };
 in
 {

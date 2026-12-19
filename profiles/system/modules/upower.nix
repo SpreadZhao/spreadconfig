@@ -1,5 +1,3 @@
-{ host, ... }:
-
 {
-  services.upower.enable = host.profile.nixos.upower.enable;
+  services.upower.enable = true;
 }

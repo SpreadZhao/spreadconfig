@@ -17,7 +17,10 @@
     nixos = import ./nixos/profile.nix;
   };
   modules = {
-    nixos = [ ./configuration.nix ];
+    nixos = [
+      ./hardware-configuration.nix
+      ./nixos
+    ];
     home = [ ./home.nix ];
   };
 }

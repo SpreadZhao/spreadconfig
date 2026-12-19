@@ -2,6 +2,7 @@
 
 {
   networking = {
+    hostName = host.name;
     networkmanager.enable = true;
     proxy = lib.mkIf host.profile.nixos.proxy.enable {
       default = "http://127.0.0.1:7897";

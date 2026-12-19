@@ -1,10 +1,7 @@
-{ ... }:
-
 {
   imports = [
     ./audio.nix
     ./gaomon-tablet.nix
-    ./identity.nix
     ./hardware.nix
     ./asusd.nix
     ./supergfxd.nix

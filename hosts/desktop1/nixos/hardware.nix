@@ -1,25 +1,6 @@
-{ config, ... }:
-
 {
-  hardware = {
-    graphics = {
-      enable = true;
-      enable32Bit = true;
-    };
-
-    # NVIDIA drives this desktop's display directly.
-    nvidia = {
-      modesetting.enable = true;
-      nvidiaSettings = true;
-      open = true;
-      package = config.boot.kernelPackages.nvidiaPackages.stable;
-
-      powerManagement = {
-        enable = false;
-        finegrained = false;
-      };
-    };
-  };
+  # NVIDIA drives this desktop's display directly.
+  hardware.nvidia.open = true;
 
   services.xserver.videoDrivers = [ "nvidia" ];
 }

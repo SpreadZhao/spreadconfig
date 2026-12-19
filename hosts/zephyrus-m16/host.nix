@@ -17,11 +17,12 @@
     backlight = true;
     bluetooth = null;
   };
-  profile = {
-    nixos = import ./nixos/profile.nix;
-  };
+  profile = { };
   modules = {
-    nixos = [ ./configuration.nix ];
+    nixos = [
+      ./hardware-configuration.nix
+      ./nixos
+    ];
     home = [ ./home.nix ];
   };
 }
