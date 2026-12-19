@@ -19,7 +19,8 @@ if [[ $# == 2 && $1 == --root ]]; then
   shift 2
 fi
 [[ $# == 0 && $target_root == /* && -d $target_root ]] || die 'Invalid arguments or target root.'
-repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+script_path=$(readlink -f "${BASH_SOURCE[0]}")
+repo=$(cd -- "${script_path%/*}/.." && pwd)
 cd "$repo"
 for tool in age age-keygen sops sudo; do
   command -v "$tool" >/dev/null || die "Missing command: $tool"
