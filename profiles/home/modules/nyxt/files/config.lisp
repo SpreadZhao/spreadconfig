@@ -270,21 +270,24 @@
 (defun tab-panel (window)
   (find-if #'nyxt/mode/buffer-listing:buffer-listing-panel-p (panel-buffers window)))
 
-(defun open-tab-panel (window)
-  (setf (nyxt::width (nyxt/mode/buffer-listing:add-buffer-listing-panel window))
-        (round (ffi-width window) 10)))
+(defun set-default-tab-panel-width (window panel)
+  (setf (nyxt::width panel) (round (ffi-width window) 10)))
 
 (define-configuration window
-  ((window-set-buffer-hook
+  ((default-panels '((nyxt/mode/buffer-listing:buffer-listing-panel :left)))
+   ;; Wait for the first buffer so `ffi-width' reflects the tiled window width.
+   (window-set-buffer-hook
     (hooks:once-on %slot-value% (window buffer)
-      (unless (tab-panel window) (open-tab-panel window))))))
+      (alexandria:when-let ((panel (tab-panel window)))
+        (set-default-tab-panel-width window panel))))))
 
 (defun toggle-tab-panel (window)
   (alexandria:if-let ((panel (tab-panel window)))
     (progn
       (setf (visible-p panel) (not (visible-p panel)))
       (nyxt::apply-panel-geometry panel))
-    (open-tab-panel window)))
+    (set-default-tab-panel-width
+     window (nyxt/mode/buffer-listing:add-buffer-listing-panel window))))
 
 (defmethod format-status-buttons :before ((status status-buffer))
   (spinneret:with-html
@@ -319,21 +322,30 @@
     (when (and (stringp src) (uiop:string-prefix-p "data:image/png;base64," src))
       src)))
 
-(defmethod on-signal-load-started :after ((page web-buffer) url)
+;; Use `:before' and `buffer-loaded-hook' so Nyxt 5.3's `:after' snapshot methods stay intact.
+(defmethod on-signal-load-started :before ((page web-buffer) url)
   (declare (ignore url))
   (remhash page *tab-icons*))
 
-(defmethod on-signal-load-finished :after ((page web-buffer) url title)
-  (declare (ignore title))
-  (when (and (not (panel-buffer-p page))
-             (member (quri:uri-scheme url) '("http" "https") :test #'equal))
-    (alexandria:when-let ((src (fetch-tab-icon page)))
-      (when (quri:uri= url (url page))
-        (setf (gethash page *tab-icons*) src)
-        (dolist (window (window-list))
-          (alexandria:when-let* ((panel (tab-panel window))
-                                 (mode (find-mode panel 'nyxt/mode/buffer-listing:buffer-listing-mode)))
-            (nyxt/mode/buffer-listing::render-buffers mode)))))))
+(defun update-tab-icon (page)
+  (let ((url (url page)))
+    (when (and (not (panel-buffer-p page))
+               (not (dead-buffer-p page))
+               (typep url 'quri:uri)
+               (member (quri:uri-scheme url) '("http" "https") :test #'equal))
+      (alexandria:when-let ((src (fetch-tab-icon page)))
+        (let ((current-url (url page)))
+          (when (and (not (dead-buffer-p page))
+                     (typep current-url 'quri:uri)
+                     (quri:uri-equal url current-url))
+            (setf (gethash page *tab-icons*) src)
+            (dolist (window (window-list))
+              (alexandria:when-let* ((panel (tab-panel window))
+                                     (mode (find-mode panel 'nyxt/mode/buffer-listing:buffer-listing-mode)))
+                (nyxt/mode/buffer-listing::render-buffers mode)))))))))
+
+(define-configuration web-buffer
+  ((buffer-loaded-hook (hooks:add-hook %slot-value% 'update-tab-icon))))
 
 (defmethod enable :after ((mode nyxt/mode/buffer-listing:buffer-listing-mode) &key)
   (when (nyxt/mode/buffer-listing:buffer-listing-panel-p (buffer mode))
@@ -379,7 +391,8 @@
    (theme:themed-css (theme *browser*)
      `("body ul.list > li > a" :color ,(system-color :theme_bright_dark))
      `("body ul.list > li.current > a, body ul.list > li:hover > a"
-       :background-color ,theme:secondary-color :color ,theme:on-secondary-color)
+       :background-color ,theme:secondary-color :color ,theme:on-secondary-color
+       :backdrop-filter "none" :-webkit-backdrop-filter "none")
      `("#tab-resizer:hover, #tab-resizer:active" :background ,theme:primary-color))))
 
 (defun position-tab-resizer (panel)
@@ -439,6 +452,6 @@
          });
        })()"
       (quri:render-uri
-       (nyxt::lisp-url :buffer panel :id "resize-tabs"
-                       :callback (lambda () (resize-tab-panel panel))))))
+       (lisp-url :buffer panel :id "resize-tabs"
+                 :callback (lambda () (resize-tab-panel panel))))))
     (position-tab-resizer panel)))
