@@ -7,12 +7,15 @@
   repoLink,
   scriptsDir,
   theme_background,
+  theme_blue,
   theme_bright_background,
   theme_bright_blue,
+  theme_bright_dark,
   theme_bright_red,
   theme_bright_white,
   theme_bright_yellow,
   theme_white,
+  theme_yellow,
   ...
 }:
 
@@ -37,9 +40,24 @@
             flakeIgnore = [ "E501" ];
           }
           (
-            lib.replaceStrings [ "@tmux@" ] [ (lib.getExe config.programs.tmux.package) ] (
-              builtins.readFile ./agent-notify.py
-            )
+            lib.replaceStrings
+              [
+                "@tmux@"
+                "@theme_yellow@"
+                "@theme_blue@"
+                "@theme_bright_white@"
+                "@theme_bright_dark@"
+                "@theme_white@"
+              ]
+              [
+                (lib.getExe config.programs.tmux.package)
+                "#${theme_yellow}"
+                "#${theme_blue}"
+                "#${theme_bright_white}"
+                "#${theme_bright_dark}"
+                "#${theme_white}"
+              ]
+              (builtins.readFile ./agent-notify.py)
           )
       );
       Restart = "on-failure";

@@ -17,6 +17,13 @@ DATA = Path(os.getenv("XDG_DATA_HOME") or Path.home() / ".local/share")
 REPLY = "send_user_message_question_reply"
 QUESTION = "\uf059"
 UNREAD = "\uf0e0"
+QUESTION_COLOR = "@theme_yellow@"
+UNREAD_COLOR = "@theme_blue@"
+TITLE_COLOR = "@theme_bright_white@"
+SEPARATOR_COLOR = "@theme_bright_dark@"
+BODY_COLOR = "@theme_white@"
+SEPARATOR = " │ "
+TITLE_WIDTH = 30
 
 
 def readonly(path):
@@ -284,6 +291,10 @@ def cells(char):
     return 2 if unicodedata.east_asian_width(char) in "WF" else 1
 
 
+def text_width(text):
+    return sum(map(cells, text))
+
+
 def clip(text, width):
     if width <= 0:
         return ""
@@ -298,14 +309,15 @@ def clip(text, width):
     return text
 
 
-def format_row(index, icon, agent, title, body, width):
-    prefix = f" {icon} [{agent}] {index}. "
-    available = max(1, width - len(prefix) - 1)
-    body_width = sum(map(cells, body[:available]))
-    title = clip(title, max(1, available // 3, available - body_width))
-    body = clip(body, available - sum(map(cells, title)))
-    color = "#e6e6aa" if icon == QUESTION else "#47a2ed"
-    return f"#[fg={color}]{prefix}", f"{title} {body}"
+def format_row(index, icon, agent, title, body, width, index_width=1):
+    prefix = f" {icon} [{agent}] {index:>{index_width}}. "
+    available = max(1, width - text_width(prefix) - text_width(SEPARATOR))
+    title_width = min(TITLE_WIDTH, max(1, available // 2))
+    title = clip(title, title_width)
+    title += " " * (title_width - text_width(title))
+    body = clip(body, max(0, available - title_width))
+    color = QUESTION_COLOR if icon == QUESTION else UNREAD_COLOR
+    return f"#[fg={color}]{prefix}", title, body
 
 
 def notifications(agy):
@@ -391,11 +403,18 @@ def render(session, saved, lines):
         bar = original.get("status-format[0]")
         if bar is None:
             bar = tmux("show-options", "-gv", "status-format[0]")
-        for i, (prefix, line) in enumerate(lines):
+        for i, (prefix, title, body) in enumerate(lines):
             # Insert message text as data so it cannot run tmux format commands.
-            key = f"@agent-notify-row-{i}"
-            option(key, line.replace("#", "##"))
-            option(f"status-format[{i}]", f"{prefix}#{{{key}}}#[default]")
+            title_key = f"@agent-notify-title-{i}"
+            body_key = f"@agent-notify-body-{i}"
+            option(title_key, title.replace("#", "##"))
+            option(body_key, body.replace("#", "##"))
+            option(
+                f"status-format[{i}]",
+                f"{prefix}#[fg={TITLE_COLOR},bold]#{{{title_key}}}"
+                f"#[nobold,fg={SEPARATOR_COLOR}]{SEPARATOR}"
+                f"#[fg={BODY_COLOR}]#{{{body_key}}}#[default]",
+            )
         option(f"status-format[{len(lines)}]", bar)
         option("status", str(len(lines) + 1))
     else:
@@ -404,14 +423,16 @@ def render(session, saved, lines):
             option(key, value)
         option(ORIGINAL)
     for i in range(len(lines), MAX_ROWS):
-        option(f"@agent-notify-row-{i}")
+        option(f"@agent-notify-title-{i}")
+        option(f"@agent-notify-body-{i}")
     tmux(*commands)
 
 
 def update(sessions_info, rows, previous):
     current = {}
+    index_width = len(str(max((row[0] for row in rows), default=1)))
     for session, width, saved in sessions_info:
-        lines = [format_row(*row, width) for row in rows]
+        lines = [format_row(*row, width, index_width) for row in rows]
         if lines or saved:
             try:
                 if not saved or lines != previous.get(session):
