@@ -9,9 +9,11 @@
   "altScreenMode": "always",
   "model": "Gemini 4 Neon (Medium)",
   "agentMode": "",
+  "agentViewOnStart": true,
   "copyOnSelect": false,
   "notifications": false,
   "queuedMessages": "send-immediately",
+  "sharedServer": "auto-start",
   "usageIndicators": [
     "context",
     "quota",
