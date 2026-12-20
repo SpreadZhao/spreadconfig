@@ -108,6 +108,8 @@ in
         {
           appId = "satty";
           isFloating = true;
+          floatW = 0.80;
+          floatH = 0.80;
         }
       ];
       binds = {
