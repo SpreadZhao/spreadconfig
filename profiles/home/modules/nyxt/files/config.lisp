@@ -455,3 +455,171 @@
        (lisp-url :buffer panel :id "resize-tabs"
                  :callback (lambda () (resize-tab-panel panel))))))
     (position-tab-resizer panel)))
+
+;;; Session
+
+(define-command-global make-window-with-current-buffer (buffer)
+  "Move BUFFER to a new window."
+  (make-window buffer))
+
+;; A buffer can only appear in one window, so only unshown buffers can be reused.
+(defmethod make-window :around (&optional buffer)
+  (call-next-method
+   (or buffer
+       (first (sort (remove-if #'nosave-buffer-p
+                               (set-difference (buffer-list) (mapcar #'buffer (window-list))))
+                    #'local-time:timestamp>
+                    :key #'last-access)))))
+
+(defparameter *session-file* (uiop:xdg-data-home "nyxt/session.sexp"))
+(defvar *session-lock* (bt:make-lock "nyxt-session"))
+(defvar *session-ready-p* nil)
+(defvar *lazy-restore-p* nil)
+(defvar *lazy-buffers* (make-hash-table :weakness :key :synchronized t))
+(defvar *last-active-buffer* nil)
+
+(defun save-session (&key exiting-p)
+  (bt:with-lock-held (*session-lock*)
+    (when (and *browser* *session-ready-p*)
+      (let* ((active (or (alexandria:when-let ((win (or (current-window t)
+                                                        (first (window-list)))))
+                           (buffer win))
+                         *last-active-buffer*))
+             (default-url (url (default-new-buffer-url *browser*)))
+             ;; `buffer-list' is newest-first; save oldest-first so restore preserves tab order.
+             (entries
+               (loop for buf in (reverse (buffer-list))
+                     for uri = (url buf)
+                     when (and (web-buffer-p buf)
+                               (not (panel-buffer-p buf))
+                               (not (nosave-buffer-p buf))
+                               (not (dead-buffer-p buf))
+                               (typep uri 'quri:uri)
+                               (not (quri:uri-equal uri default-url))
+                               (member (quri:uri-scheme uri) '("http" "https" "file") :test #'equal))
+                       collect (list :url (quri:render-uri uri)
+                                     :title (title buf)
+                                     :active (eq buf active))))
+             (tmp (make-pathname :type "tmp" :defaults *session-file*)))
+        (ensure-directories-exist *session-file*)
+        (with-open-file (out tmp
+                             :direction :output
+                             :if-exists :supersede
+                             :if-does-not-exist :create
+                             :external-format :utf-8)
+          (with-standard-io-syntax
+            ;; Avoid SBCL's #A(... BASE-CHAR . "...") array notation for `quri:render-uri'.
+            (let ((*print-readably* nil))
+              (prin1 entries out))))
+        (uiop:rename-file-overwriting-target tmp *session-file*)
+        (when exiting-p
+          (setf *session-ready-p* nil))))))
+
+(defun maybe-save-session ()
+  (unless *quitting-nyxt-p*
+    (save-session)))
+
+(defun save-session-on-load (buffer)
+  (unless (or (panel-buffer-p buffer) (nosave-buffer-p buffer))
+    (maybe-save-session)))
+
+(defun save-session-on-exit ()
+  (save-session :exiting-p t))
+
+;; `ffi-window-delete' removes the last window before calling `quit', leaving `current-window' nil in `before-exit-hook'.
+(defun remember-window-buffer (window)
+  (let ((buf (buffer window)))
+    (unless (nosave-buffer-p buf)
+      (setf *last-active-buffer* buf))))
+
+(defun initialize-lazy-buffer (buffer)
+  (when (and (not (dead-buffer-p buffer))
+             (remhash buffer *lazy-buffers*))
+    (ffi-buffer-initialize-foreign-object buffer)))
+
+;; CEF's `ffi-buffer-initialize-foreign-object' loads the buffer URL on view creation.
+(defmethod ffi-buffer-initialize-foreign-object :around ((buffer web-buffer))
+  (if *lazy-restore-p*
+      buffer
+      (call-next-method)))
+
+(defun restore-session (browser)
+  (when (uiop:file-exists-p *session-file*)
+    (let ((entries (ignore-errors
+                     (with-open-file (in *session-file* :external-format :utf-8)
+                       (with-standard-io-syntax
+                         (let ((*read-eval* nil))
+                           (read in nil nil)))))))
+      (when (alexandria:proper-list-p entries)
+        (let* ((bufs (buffer-list))
+               ;; CEF canonicalizes `nyxt://new' to `nyxt://new/', so `quri:uri=' does not match.
+               (initial (when (and bufs
+                                   (null (cdr bufs))
+                                   (typep (url (first bufs)) 'quri:uri)
+                                   (or (url-empty-p (url (first bufs)))
+                                       (quri:uri-equal (url (first bufs))
+                                                       (url (default-new-buffer-url browser)))))
+                          (first bufs)))
+               (active nil)
+               (last-restored nil))
+          (dolist (entry entries)
+            (when (and (consp entry) (alexandria:proper-list-p entry) (evenp (length entry)))
+              (let ((uri (getf entry :url)))
+                (when (stringp uri)
+                  (alexandria:when-let
+                      ((buf (let ((*lazy-restore-p* t))
+                              (ignore-errors
+                                (make-buffer :url uri
+                                             :title (let ((title (getf entry :title)))
+                                                      (if (stringp title) title ""))
+                                             :load-url-p nil)))))
+                    (setf (gethash buf *lazy-buffers*) t
+                          last-restored buf)
+                    (when (getf entry :active)
+                      (setf active buf)))))))
+          (when (and initial last-restored)
+            (let ((win (or (window initial) (current-window t) (first (window-list))))
+                  (target (or active last-restored)))
+              (if win
+                  (ffi-window-set-buffer win target)
+                  (set-current-buffer target)))
+            (ffi-buffer-delete initial))))))
+  (setf *session-ready-p* t)
+  (save-session))
+
+(defmethod ffi-window-set-buffer :before
+    ((window window) (buffer web-buffer) &key &allow-other-keys)
+  (declare (ignore window))
+  (initialize-lazy-buffer buffer))
+
+(defmethod ffi-window-set-buffer :after
+    ((window window) (buffer web-buffer) &key &allow-other-keys)
+  (declare (ignore window))
+  (unless (nosave-buffer-p buffer)
+    (maybe-save-session)))
+
+(defmethod ffi-buffer-load :before ((buffer web-buffer) url)
+  (declare (ignore url))
+  (initialize-lazy-buffer buffer))
+
+(defmethod ffi-buffer-reload :around ((buffer web-buffer))
+  (if (initialize-lazy-buffer buffer)
+      buffer
+      (call-next-method)))
+
+(defmethod ffi-buffer-delete :after ((buffer web-buffer))
+  (remhash buffer *lazy-buffers*)
+  (when (eq buffer *last-active-buffer*)
+    (setf *last-active-buffer* nil))
+  (unless (or (panel-buffer-p buffer) (nosave-buffer-p buffer))
+    (maybe-save-session)))
+
+(define-configuration window
+  ((window-delete-hook (hooks:add-hook %slot-value% 'remember-window-buffer))))
+
+(define-configuration web-buffer
+  ((buffer-loaded-hook (hooks:add-hook %slot-value% 'save-session-on-load))))
+
+(define-configuration browser
+  ((before-exit-hook (hooks:add-hook %slot-value% 'save-session-on-exit))
+   (after-startup-hook (hooks:add-hook %slot-value% 'restore-session))))
