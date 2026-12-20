@@ -148,6 +148,9 @@
          (url (url page))
          (scheme (quri:uri-scheme url)))
     (spinneret:with-html
+      (when (nosave-buffer-p page)
+        (:span :class "nosave" :title "This buffer leaves no browsing record."
+               (:raw (glyph-nosave status))))
       (:nbutton :buffer status :callback-id "status-set-url"
                 :title (title page)
                 :text (:span :class scheme
@@ -160,7 +163,7 @@
    (height *ui-row-height*)
    (style (str:concat %slot-value% *ui-row-css*
            "#container, #controls, #buffers, #url, #url button, #modes, #modes button,
-            #controls button, #new-buffer { height: 100%; }
+            #controls button, #new-buffer, #url > .nosave, #url > .nosave svg { height: 100%; }
             #container, #controls, #buffers, #url { gap: 0; padding: 0; }
             #url { padding: 0 4px; }
             #url button[data-message] span { display: none; }
