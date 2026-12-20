@@ -110,17 +110,23 @@ def agy_questions(value):
             if isinstance(q, dict) and isinstance(q.get("question"), str)]
 
 
-def has_wal(database):
-    wal = database.with_suffix(".db-wal")
-    return wal.exists() and wal.stat().st_size > 0
+def file_stamp(path):
+    try:
+        stat = path.stat()
+        return stat.st_mtime_ns, stat.st_size
+    except FileNotFoundError:
+        return None
 
 
-def agy_waiting(database):
+def agy_db_state(database):
     # agy 1.5 stores ask_question as a generic tool step (132). Only WAITING (9)
-    # is actionable. The protobuf map entry holds a JSON array named "questions".
+    # is actionable; PENDING (1), RUNNING (2), and GENERATING (8) mean work is
+    # still in progress. The protobuf map entry holds a JSON array named "questions".
+    wal = file_stamp(database.with_suffix(".db-wal"))
     uri = database.as_uri() + "?mode=ro"
-    if not has_wal(database):
+    if not (wal and wal[1]):
         uri += "&immutable=1"
+    questions = []
     with closing(sqlite3.connect(uri, uri=True, timeout=0.1)) as db:
         for raw, in db.execute("""
             SELECT step_payload FROM steps
@@ -134,9 +140,13 @@ def agy_waiting(database):
             for index, byte in enumerate(data[:5]):
                 size |= (byte & 127) << shift
                 if byte < 128:
-                    yield from agy_questions(data[index + 1:index + 1 + size].decode())
+                    questions.extend(agy_questions(data[index + 1:index + 1 + size].decode()))
                     break
                 shift += 7
+        active = db.execute(
+            "SELECT 1 FROM steps WHERE status IN (1,2,8) LIMIT 1"
+        ).fetchone() is not None
+    return questions, active
 
 
 def agy_tail(file):
@@ -156,7 +166,7 @@ def agy_tail(file):
                     continue
                 item = json.loads(line)
                 kind = item.get("type")
-                if kind in ("USER_INPUT", "ERROR_MESSAGE"):
+                if kind in ("USER_INPUT", "ERROR_MESSAGE", "SYSTEM_MESSAGE"):
                     return None
                 if kind != "PLANNER_RESPONSE":
                     following[item["step_index"]] = item.get("status")
@@ -198,7 +208,7 @@ class Agy:
         self.cache = {}
         self.seen = {}
 
-    def conversation(self, root, cid, title, visible):
+    def conversation(self, root, cid, title, visible, busy):
         file = root / "brain" / cid / ".system_generated/logs/transcript_full.jsonl"
         database = root / "conversations" / f"{cid}.db"
         annotation = root / "annotations" / f"{cid}.pbtxt"
@@ -207,24 +217,31 @@ class Agy:
         if re.search(r'\barchived\s*:\s*true\b', meta):
             return
         wal = database.with_suffix(".db-wal")
-        stamp = tuple(f.stat().st_mtime_ns if f.is_file() else 0 for f in (file, database, wal))
+        stamp = tuple(file_stamp(f) for f in (file, database, wal))
         if self.cache.get(file, (None,))[0] != stamp:
             waiting = []
+            active = False
+            db_ok = True
             if stamp[1]:
                 try:
-                    waiting = list(agy_waiting(database))
+                    waiting, active = agy_db_state(database)
                 except (sqlite3.Error, ValueError):
                     # A transcript can already contain the question during a database update.
-                    pass
+                    db_ok = False
+                    active = True
             record = (QUESTION, waiting) if waiting else agy_tail(file)
-            self.cache[file] = stamp, record
-        record = self.cache[file][1]
+            if db_ok:
+                self.cache[file] = stamp, record, active
+        else:
+            _, record, active = self.cache[file]
         if not record:
             return
         kind, body = record
         if kind == QUESTION:
             for question in body:
                 yield QUESTION, name, question
+            return
+        if busy or active:
             return
         timestamp, text = body
         marked = re.search(r'\bmarked_as_unread\s*:\s*true\b', meta)
@@ -243,17 +260,19 @@ class Agy:
             try:
                 with readonly(summary) as db:
                     sessions = db.execute("""
-                        SELECT conversation_id, title FROM conversation_summaries
+                        SELECT conversation_id, title, status, not_fully_idle
+                        FROM conversation_summaries
                         WHERE parent_conversation_id='' AND killed=0
                         ORDER BY last_modified_time DESC
                     """).fetchall()
             except sqlite3.Error:
                 continue
-            for cid, title in sessions:
+            for cid, title, status, not_fully_idle in sessions:
                 if not re.fullmatch(r"[0-9a-fA-F-]{36}", cid):
                     continue
+                busy = bool(not_fully_idle) or status not in ("", "CASCADE_RUN_STATUS_IDLE")
                 try:
-                    yield from self.conversation(summary.parent, cid, title, visible)
+                    yield from self.conversation(summary.parent, cid, title, visible, busy)
                 except (OSError, ValueError, KeyError, TypeError, AttributeError, sqlite3.Error):
                     # The CLI can replace a transcript or update its last record mid-poll.
                     continue
