@@ -1,3 +1,28 @@
+;;; Theme
+
+(defparameter *system-palette*
+  (let ((cl-json:*json-identifier-name-to-lisp* #'string-upcase))
+    (cl-json:decode-json-from-string
+     (uiop:read-file-string (merge-pathnames "../../palette.json" *load-truename*)))))
+
+(defun system-color (key)
+  (str:concat "#" (or (cdr (assoc key *system-palette*))
+                      (error "Unknown palette color ~a" key))))
+
+(defparameter *ui-row-height* 20)
+
+(defparameter *ui-row-css*
+  (format nil
+    "body {
+       --row-height: ~dpx;
+       font-size: 14pt;
+       line-height: var(--row-height);
+     }" *ui-row-height*))
+
+(define-configuration buffer
+  ((style (str:concat %slot-value%
+                      "*, *::before, *::after { border-radius: 0 !important; }"))))
+
 ;;; Browser
 
 (when (uiop:getenv "WAYLAND_DISPLAY")
@@ -15,22 +40,11 @@
                          :shortcut "g"
                          :control-url "https://www.google.com/search?q=~a")
           %slot-value%))
-   (external-editor-program "footclient -a lick-foot -- nvim +let&l:wrap=1 --")))
-
-;;; Theme
-
-(defparameter *system-palette*
-  (let ((cl-json:*json-identifier-name-to-lisp* #'string-upcase))
-    (cl-json:decode-json-from-string
-     (uiop:read-file-string (merge-pathnames "../../palette.json" *load-truename*)))))
-
-(defun system-color (key)
-  (str:concat "#" (or (cdr (assoc key *system-palette*))
-                      (error "Unknown palette color ~a" key))))
-
-(define-configuration browser
-  ((theme
+   (external-editor-program "footclient -a lick-foot -- nvim +let&l:wrap=1 --")
+   (theme
     (make-instance 'theme:theme
+                   :font-family "'Noto Sans', 'Noto Sans CJK SC', 'Noto Sans CJK TC', 'Noto Sans CJK JP', 'Noto Sans CJK KR', 'Symbols Nerd Font Mono', 'Noto Color Emoji', sans-serif"
+                   :monospace-font-family "'Noto Sans Mono', 'Noto Sans Mono CJK SC', 'Noto Sans Mono CJK TC', 'Noto Sans Mono CJK JP', 'Noto Sans Mono CJK KR', 'Symbols Nerd Font Mono', 'Noto Color Emoji', monospace"
                    :background-color (system-color :theme_background)
                    :background-color- (system-color :theme_bright_background)
                    :surface-color (system-color :theme_background)
@@ -46,22 +60,37 @@
                    :highlight-color (system-color :theme_bright_yellow)
                    :warning-color (system-color :theme_bright_red)))))
 
-(defparameter *ui-row-height* 20)
+(defun expand-home-path (path)
+  (if (uiop:string-prefix-p "~/" path)
+      (str:concat (uiop:native-namestring (user-homedir-pathname)) (subseq path 2))
+      path))
 
-(defparameter *ui-font-css*
-  (format nil
-    "body {
-       --row-height: ~dpx;
-       font-family: 'Noto Sans', 'Noto Sans CJK SC', 'Noto Sans CJK TC',
-                    'Noto Sans CJK JP', 'Noto Sans CJK KR', 'Symbols Nerd Font Mono',
-                    'Noto Color Emoji', sans-serif;
-       font-size: 14pt;
-       line-height: var(--row-height);
-     }" *ui-row-height*))
+;; CLI and socket opens pass schemeless paths to CEF, which defaults them to http://.
+(defmethod ffi-buffer-load :around ((buffer web-buffer) url)
+  (let* ((uri (ignore-errors (url url)))
+         (path (and uri (quri:uri-path uri))))
+    (call-next-method
+     buffer
+     (if (and uri
+              (null (quri:uri-scheme uri))
+              (null (quri:uri-host uri))
+              (stringp path)
+              (or (uiop:string-prefix-p "/" path)
+                  (uiop:string-prefix-p "~/" path)))
+         (quri:make-uri-file :path (expand-home-path path)
+                             :query (quri:uri-query uri)
+                             :fragment (quri:uri-fragment uri))
+         url))))
 
-(define-configuration buffer
-  ((style (str:concat %slot-value%
-                      "*, *::before, *::after { border-radius: 0 !important; }"))))
+(defmethod initialize-instance :around
+    ((object url-or-query) &rest initargs &key data &allow-other-keys)
+  (let* ((trimmed (and (stringp data) (str:trim data)))
+         (expanded (and trimmed (uiop:string-prefix-p "~/" trimmed)
+                        (expand-home-path trimmed))))
+    (if (and expanded
+             (ignore-errors (uiop:file-exists-p (uiop:parse-native-namestring expanded))))
+        (apply #'call-next-method object :data expanded initargs)
+        (call-next-method))))
 
 ;;; Renderer
 
@@ -78,15 +107,8 @@
   (declare (ignore radius))
   (call-next-method view 0))
 
-(defmethod ffi-buffer-set-insets :around ((status status-buffer) &key &allow-other-keys)
-  (call-next-method status))
-
-(defmethod ffi-buffer-set-insets :around ((prompt prompt-buffer) &key &allow-other-keys)
-  (call-next-method prompt))
-
-(defmethod ffi-buffer-set-insets :around
-    ((panel nyxt/mode/buffer-listing:buffer-listing-panel) &key &allow-other-keys)
-  (call-next-method panel))
+(defmethod ffi-buffer-set-insets :around ((buffer buffer) &key &allow-other-keys)
+  (call-next-method buffer))
 
 (defmethod ffi-window-set-viewport-frame :around ((window window) &key &allow-other-keys)
   (call-next-method window :enabled-p nil :top 0 :left 0 :right 0 :bottom 0
@@ -105,6 +127,20 @@
   (declare (ignore top))
   (call-next-method page 0))
 
+(defun forward-key-to-page (sender event next)
+  (let* ((window (window sender))
+         (page (and window (buffer window))))
+    (if (and page (not (dead-buffer-p page)))
+        (nyxt/renderer/cef::on-signal-key-press-event page event)
+        (funcall next))))
+
+(defmethod nyxt/renderer/cef::on-signal-key-press-event :around ((sender status-buffer) event)
+  (forward-key-to-page sender event #'call-next-method))
+
+(defmethod nyxt/renderer/cef::on-signal-key-press-event :around
+    ((sender nyxt/mode/buffer-listing:buffer-listing-panel) event)
+  (forward-key-to-page sender event #'call-next-method))
+
 ;;; Status bar
 
 (defmethod format-status-url :around ((status status-buffer))
@@ -122,7 +158,7 @@
 (define-configuration status-buffer
   ((show-tabs-p nil)
    (height *ui-row-height*)
-   (style (str:concat %slot-value% *ui-font-css*
+   (style (str:concat %slot-value% *ui-row-css*
            "#container, #controls, #buffers, #url, #url button, #modes, #modes button,
             #controls button, #new-buffer { height: 100%; }
             #container, #controls, #buffers, #url { gap: 0; padding: 0; }
@@ -185,11 +221,13 @@
     (define-keyscheme-map "prompt-buffer-mode" (list :import %slot-value%)
       nyxt/keyscheme:cua
       '("C-n" nyxt/mode/prompt-buffer:next-suggestion
-        "C-p" nyxt/mode/prompt-buffer:previous-suggestion)))))
+        "C-p" nyxt/mode/prompt-buffer:previous-suggestion
+        "tab" nyxt/mode/prompt-buffer:next-suggestion
+        "s-tab" nyxt/mode/prompt-buffer:previous-suggestion)))))
 
 (define-configuration prompt-buffer
-  ((style (str:concat %slot-value% *ui-font-css*
-           "body * { font-family: inherit !important; font-size: inherit !important; }
+  ((style (str:concat %slot-value% *ui-row-css*
+           "body * { font-size: inherit !important; }
             #prompt, #prompt-extra, #prompt-modes, #input, .source-name,
             .suggestion-and-mark-count, .source-content, .source-content th {
               line-height: var(--row-height);
@@ -293,36 +331,37 @@
                   (push (make-instance 'user-interface:element :tag :img
                                        :attributes (list :src src :alt "" :draggable "false"))
                         (user-interface:children (first (user-interface:children li)))))
-                li))))))
+                li)))
+      (when (plusp (hash-table-count *tab-icons*))
+        (nyxt/mode/buffer-listing::render-buffers mode)))))
 
 (defmethod style :around ((panel nyxt/mode/buffer-listing:buffer-listing-panel))
-  (str:concat (call-next-method) *ui-font-css*
-   "body { padding: 0 !important; --grip-width: 6px; }
-    body #nyxt-panel-header, ul.list a span:last-child, ul.list > li::after { display: none; }
-    body #nyxt-panel-content { inset: 0; padding-top: 0; }
+  (str:concat (call-next-method) *ui-row-css*
+   "body { padding: 0; --grip-width: 4px; }
+    body #nyxt-panel-header, ul.list a span:last-child, ul.list > li::after,
+    body ul.list button.close { display: none !important; }
+    body #nyxt-panel-content { inset: 0; padding-top: 0; overflow-x: hidden; scrollbar-width: none; }
+    body #nyxt-panel-content::-webkit-scrollbar { display: none; }
     body #nyxt-panel-content > :not(style) { margin-top: 0; }
     #nyxt-panel-content ul.list { margin: 0; }
     ul.list > li, ul.list > li > a, ul.list a span:first-of-type {
       height: var(--row-height);
     }
-    body ul.list a span:first-of-type { font: inherit; text-overflow: clip; }
-    body ul.list > li > a { display: flex; align-items: center; gap: 4px; padding: 0 0 0 4px; }
-    ul.list a img { width: 16px; height: 16px; flex: none; object-fit: contain; }
-    body ul.list button.close {
-      top: 0; right: 0; width: var(--row-height); height: 100%;
-      box-sizing: content-box; padding-right: var(--grip-width);
+    body ul.list a span:first-of-type { flex: 1; min-width: 0; font: inherit; text-overflow: clip; }
+    body ul.list > li > a {
+      display: flex; align-items: center; gap: 4px; overflow: hidden;
+      padding: 0 var(--grip-width); user-select: none;
     }
+    ul.list a img { width: 16px; height: 16px; flex: none; object-fit: contain; }
     #tab-resizer {
       position: fixed; inset: 0 0 0 auto; width: var(--grip-width); z-index: 2;
       cursor: col-resize; touch-action: none; user-select: none;
     }
-    #tab-resizer.right-panel { inset: 0 auto 0 0; }
-    body:has(> #tab-resizer.right-panel) ul.list > li > a { padding-left: calc(4px + var(--grip-width)); }"
+    #tab-resizer.right-panel { inset: 0 auto 0 0; }"
    (theme:themed-css (theme *browser*)
      `("body ul.list > li > a" :color ,(system-color :theme_bright_dark))
      `("body ul.list > li.current > a, body ul.list > li:hover > a"
        :background-color ,theme:secondary-color :color ,theme:on-secondary-color)
-     `("body ul.list button.close" :background-color ,theme:secondary-color)
      `("#tab-resizer:hover, #tab-resizer:active" :background ,theme:primary-color))))
 
 (defun position-tab-resizer (panel)
@@ -335,6 +374,15 @@
     ((window window) (panel nyxt/mode/buffer-listing:buffer-listing-panel) side width)
   (declare (ignore side width))
   (position-tab-resizer panel))
+
+(defmethod (setf nyxt::width) :around
+    (value (panel nyxt/mode/buffer-listing:buffer-listing-panel))
+  ;; 4px padding on each side + 16px favicon; keep Nyxt's upper bound.
+  (let ((width (max 24 (min value (nyxt::clamp-panel-width panel value)))))
+    (setf (slot-value panel 'nyxt::width) width)
+    (when (and (visible-p panel) (window panel))
+      (nyxt::apply-panel-geometry panel))
+    width))
 
 (defun resize-tab-panel (panel)
   (let ((width (ffi-buffer-evaluate-javascript panel "document.getElementById('tab-resizer')?.width")))
@@ -368,6 +416,9 @@
              fetch('~a', {mode: 'no-cors'});
            }, 32);
          };
+         document.addEventListener('dblclick', e => {
+           e.target.closest?.('ul.list > li')?.querySelector('button.close')?.click();
+         });
        })()"
       (quri:render-uri
        (nyxt::lisp-url :buffer panel :id "resize-tabs"
