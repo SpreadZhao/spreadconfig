@@ -28,6 +28,9 @@ let
     runtimeEnv = {
       DWL_SESSION_PROFILE = config.home.profileDirectory;
       DWL_IMPORT_VARIABLES = lib.concatStringsSep " " config.wayland.windowManager.dwl.systemd.variables;
+      XDG_CURRENT_DESKTOP = "dwl";
+      XDG_SESSION_TYPE = "wayland";
+      XDG_SESSION_DESKTOP = "dwl";
     };
     text = builtins.readFile ./scripts/dwl/dwl-session.sh;
   };

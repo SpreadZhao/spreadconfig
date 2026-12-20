@@ -1,9 +1,19 @@
-{ ... }:
+{ pkgs, ... }:
 
 {
-  systemd.services.greetd.environment = {
-    XDG_CURRENT_DESKTOP = "dwl";
-    XDG_SESSION_TYPE = "wayland";
-    XDG_SESSION_DESKTOP = "dwl";
-  };
+  services.displayManager.sessionPackages = [
+    (pkgs.writeTextFile {
+      name = "dwl-wayland-session";
+      destination = "/share/wayland-sessions/dwl.desktop";
+      text = ''
+        [Desktop Entry]
+        Name=dwl
+        Comment=Dynamic window manager for Wayland
+        Exec=dwl-session
+        Type=Application
+        DesktopNames=dwl
+      '';
+      passthru.providedSessions = [ "dwl" ];
+    })
+  ];
 }
