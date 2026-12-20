@@ -224,12 +224,27 @@
     (define-keyscheme-map "prompt-buffer-mode" (list :import %slot-value%)
       nyxt/keyscheme:cua
       '("C-n" nyxt/mode/prompt-buffer:next-suggestion
-        "C-p" nyxt/mode/prompt-buffer:previous-suggestion
-        "tab" nyxt/mode/prompt-buffer:next-suggestion
-        "s-tab" nyxt/mode/prompt-buffer:previous-suggestion)))))
+        "C-p" nyxt/mode/prompt-buffer:previous-suggestion)))))
+
+(defparameter *prompt-tab-nav-keymap*
+  (let ((map (keymaps:make-keymap "prompt-tab-nav")))
+    (keymaps:define-key map
+      "tab" 'nyxt/mode/prompt-buffer:next-suggestion
+      "s-tab" 'nyxt/mode/prompt-buffer:previous-suggestion)
+    map))
 
 (define-configuration prompt-buffer
-  ((style (str:concat %slot-value% *ui-row-css*
+  ((current-keymaps-hook
+    (hooks:on %slot-value% (keymaps buffer)
+      ;; Keep Nyxt's default Tab completion for command and file prompts.
+      (values (if (some (lambda (source)
+                          (typep source '(or command-source
+                                             nyxt/mode/file-manager:file-source)))
+                        (prompter:sources buffer))
+                  keymaps
+                  (cons *prompt-tab-nav-keymap* keymaps))
+              buffer)))
+   (style (str:concat %slot-value% *ui-row-css*
            "body * { font-size: inherit !important; }
             #prompt, #prompt-extra, #prompt-modes, #input, .source-name,
             .suggestion-and-mark-count, .source-content, .source-content th {
