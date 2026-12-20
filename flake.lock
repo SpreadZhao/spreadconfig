@@ -168,11 +168,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797750319,
-        "narHash": "sha256-bn7QiahwhiLTaBwdPflRjeXzZp+IF0Oi7ppL9j5Q6lc=",
+        "lastModified": 1797767900,
+        "narHash": "sha256-c8vWoU/LwjKcxa5po/q4HTVGInhXpelKwXKPJqMLf0A=",
         "owner": "SpreadZhao",
         "repo": "nix-packages",
-        "rev": "7d6b6b6177ab0bc12fc8e3169c006bd6a4f011fe",
+        "rev": "99c6d70ff6be32d1850c6767323008fe1bd2aa3f",
         "type": "github"
       },
       "original": {
