@@ -1,4 +1,6 @@
 {
+  lib,
+  pkgs,
   theme_radius,
   theme_background,
   theme_bright_white,
@@ -33,6 +35,7 @@
       main = {
         font = "${fontFamilies.sans}:size=${toString fontSizes.fuzzel}, ${fontFamilies.emoji}:size=${toString fontSizes.fuzzel}";
         image-size-ratio = 1;
+        launch-prefix = "${lib.getExe' pkgs.util-linux "setsid"} -f";
         show-actions = "no";
         tabs = 4;
         terminal = "footclient -a '{cmd}' -T '{cmd}' {cmd}";
