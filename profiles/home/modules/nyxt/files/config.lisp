@@ -368,8 +368,21 @@
 (defmethod style :around ((panel nyxt/mode/buffer-listing:buffer-listing-panel))
   (str:concat (call-next-method) *ui-row-css*
    "body { padding: 0; --grip-width: 4px; }
-    body #nyxt-panel-header, ul.list a span:last-child, ul.list > li::after,
-    body ul.list button.close { display: none !important; }
+    body #nyxt-panel-header, ul.list a span:last-child, ul.list > li::after {
+      display: none !important;
+    }
+    body ul.list button.close { display: none; }
+    @media (min-width: 80px) {
+      body ul.list button.close {
+        display: flex; top: 0; right: var(--grip-width);
+        width: var(--row-height); height: var(--row-height);
+        font: inherit;
+      }
+      body ul.list > li:hover > a,
+      body ul.list > li:has(> button.close:focus-visible) > a {
+        padding-right: calc(var(--grip-width) + var(--row-height));
+      }
+    }
     body #nyxt-panel-content { inset: 0; padding-top: 0; overflow-x: hidden; scrollbar-width: none; }
     body #nyxt-panel-content::-webkit-scrollbar { display: none; }
     body #nyxt-panel-content > :not(style) { margin-top: 0; }
@@ -448,6 +461,7 @@
            }, 32);
          };
          document.addEventListener('dblclick', e => {
+           if (e.target.closest?.('button.close')) return;
            e.target.closest?.('ul.list > li')?.querySelector('button.close')?.click();
          });
        })()"
