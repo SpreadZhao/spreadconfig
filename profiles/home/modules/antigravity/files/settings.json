@@ -7,7 +7,6 @@
   "toolPermission": "always-proceed",
   "allowNonWorkspaceAccess": true,
   "altScreenMode": "always",
-  "model": "Gemini 4 Neon (Medium)",
   "agentMode": "",
   "agentViewOnStart": true,
   "copyOnSelect": false,
