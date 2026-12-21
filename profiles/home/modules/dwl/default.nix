@@ -188,7 +188,7 @@ in
       )
       // builtins.listToAttrs (
         lib.genList (i: {
-          name = "MODKEY|WLR_MODIFIER_CTRL, XKB_KEY_F${toString (i + 1)}";
+          name = "WLR_MODIFIER_CTRL|WLR_MODIFIER_ALT, XKB_KEY_F${toString (i + 1)}";
           value = "chvt, {.ui = ${toString (i + 1)}}";
         }) 12
       );
