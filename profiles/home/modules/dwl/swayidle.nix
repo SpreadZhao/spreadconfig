@@ -42,6 +42,8 @@ in
       }
     ];
     events = {
+      # Let the triggering input settle before blanking, and skip blanking if already unlocked.
+      lock = "{ ${lock}; } && ${pkgs.coreutils}/bin/sleep 0.5 && if ${isLocked}; then ${turnOffDisplays}; fi";
       "before-sleep" = lock;
       "after-resume" = restoreDisplays;
     };
