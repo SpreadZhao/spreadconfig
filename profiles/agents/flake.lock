@@ -9,11 +9,11 @@
         "systems": "systems"
       },
       "locked": {
-        "lastModified": 1797684682,
-        "narHash": "sha256-zkwNRj5Jo0ns8x6qh/JxfU67THrSmobWYnMi3AO9BkQ=",
+        "lastModified": 1797758106,
+        "narHash": "sha256-dqjqc3E3NtcdQBps2Ipv7h3/Ew9io0xysvY6zAhSKDg=",
         "owner": "Moraxyc",
         "repo": "nur-packages",
-        "rev": "bbacaf73827acf11fc917ab5467cbefc4d9cfdd8",
+        "rev": "ff5a8bdaa32b45c2e7d5fd64cb3ac81d134efd6e",
         "type": "github"
       },
       "original": {
