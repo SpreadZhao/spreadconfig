@@ -37,17 +37,19 @@
         };
       };
       os.editPreset = "nvim-remote";
-      keybinding.files = {
-        commitChanges = "<disabled>";
-        commitChangesWithEditor = "c";
-      };
       customCommands = [
         {
-          key = "C";
-          context = "files";
-          description = "Generate commit message with AI";
-          command = "git-ai-commit";
-          output = "terminal";
+          key = "X";
+          description = "Custom commands";
+          commandMenu = [
+            {
+              key = "c";
+              context = "files";
+              description = "Generate commit message with AI";
+              command = "git-ai-commit";
+              output = "terminal";
+            }
+          ];
         }
       ];
     };
