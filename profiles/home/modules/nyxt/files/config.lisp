@@ -31,7 +31,9 @@
 (defmethod initialize-instance :after ((interface cef:interface) &key)
   (push "--password-store=basic" (cef:launch-options interface))
   (when (uiop:getenv "WAYLAND_DISPLAY")
-    (push "--ozone-platform=wayland" (cef:launch-options interface))))
+    (push "--ozone-platform=wayland" (cef:launch-options interface))
+    (push "--enable-wayland-ime" (cef:launch-options interface))
+    (push "--wayland-text-input-version=3" (cef:launch-options interface))))
 
 (define-configuration browser
   ((search-engines
