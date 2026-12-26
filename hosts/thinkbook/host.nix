@@ -21,6 +21,6 @@
       ./hardware-configuration.nix
       ./nixos
     ];
-    home = [ ./home.nix ];
+    home = [ ];
   };
 }

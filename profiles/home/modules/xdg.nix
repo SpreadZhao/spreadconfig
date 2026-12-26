@@ -15,7 +15,6 @@
         swayimg
         mpv
         libreoffice-stable
-        drawio
         rnote
         xournalpp
       ];
