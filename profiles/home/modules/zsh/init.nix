@@ -1,7 +1,8 @@
 {
+  appSource,
   lib,
   pkgs,
-  scriptsDir,
+  projDir,
   ...
 }:
 {
@@ -17,13 +18,13 @@
     lib.concatStringsSep "\n\n" [
       ''
         # Shell behavior, completion preferences and command colors.
-        source ${scriptsDir}/config/config_zsh_nix.sh
-        source ${scriptsDir}/config/color_output.sh
+        source ${projDir}/${appSource "zsh" "scripts/config_zsh_nix.sh"}
+        source ${projDir}/${appSource "zsh" "scripts/color_output.sh"}
       ''
       ''
         # Starship must follow the cursor-mode ZLE hooks to track vi mode.
         eval "$(starship init zsh)"
-        source ${scriptsDir}/config/widgets.zsh
+        source ${projDir}/${appSource "zsh" "scripts/widgets.zsh"}
       ''
       ''
         # fzf-tab reads the completion preferences above and FZF_DEFAULT_OPTS from the session.

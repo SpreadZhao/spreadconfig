@@ -1,13 +1,12 @@
 {
+  appSource,
   config,
   projDir,
-  scriptsDir,
   ...
 }:
 
 {
   imports = [
-    ./scripts.nix
     ./init.nix
   ];
 
@@ -39,7 +38,7 @@
       wk = "cd ${config.xdg.userDirs.extraConfig.WORKSPACE}";
       shuffle = "mpv --shuffle --force-window --autofit-smaller=800x500 .";
       q = "exit";
-      ca = "${scriptsDir}/util/camera.sh";
+      ca = "${projDir}/${appSource "mpv" "scripts/camera.sh"}";
       se = "SUDO_EDITOR=nvim sudoedit";
       sf = "cd ${projDir}";
       mv = "mv -iv";
@@ -47,7 +46,7 @@
       mkdir = "mkdir -v";
       onefetch = "onefetch -T programming markup prose data";
       lf = "lfcd";
-      ff = "${scriptsDir}/util/start_floating_foot.sh";
+      ff = "${projDir}/${appSource "foot" "scripts/start_floating_foot.sh"}";
       ts = "gio trash";
       rsync = "rsync --progress";
     };

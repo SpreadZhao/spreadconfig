@@ -38,8 +38,6 @@ let
   };
 in
 {
-  imports = [ ./scripts.nix ];
-
   home.packages = [ pkgs.lf ];
 
   xdg = {

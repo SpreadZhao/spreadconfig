@@ -1,11 +1,10 @@
 {
-  appEntries,
   appSource,
   config,
   lib,
   pkgs,
+  projDir,
   repoLink,
-  scriptsDir,
   theme_background,
   theme_blue,
   theme_bright_background,
@@ -20,14 +19,12 @@
 }:
 
 {
-  spreadconfig.scriptFiles = appEntries "tmux" "scripts";
-
   xdg.configFile."tmux/scrollback.lua".source = repoLink (appSource "tmux" "files/scrollback.lua");
 
   xdg.desktopEntries.tmux_attach = {
     name = "Tmux Attach";
     comment = "Attach to an unattached tmux session";
-    exec = "${scriptsDir}/util/tmux_attach.sh";
+    exec = "${projDir}/${appSource "tmux" "scripts/tmux_attach.sh"}";
     type = "Application";
   };
 
