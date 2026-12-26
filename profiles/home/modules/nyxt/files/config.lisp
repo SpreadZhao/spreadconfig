@@ -449,13 +449,14 @@
             (user-interface:template listing)
             (lambda (page)
               (let ((li (funcall row page)))
+                (setf (user-interface:attributes li)
+                      (list* :data-buffer-id (id page) (user-interface:attributes li)))
                 (alexandria:when-let ((src (gethash page *tab-icons*)))
                   (push (make-instance 'user-interface:element :tag :img
                                        :attributes (list :src src :alt "" :draggable "false"))
                         (user-interface:children (first (user-interface:children li)))))
                 li)))
-      (when (plusp (hash-table-count *tab-icons*))
-        (nyxt/mode/buffer-listing::render-buffers mode)))))
+      (nyxt/mode/buffer-listing::render-buffers mode))))
 
 (defmethod style :around ((panel nyxt/mode/buffer-listing:buffer-listing-panel))
   (str:concat (call-next-method) *ui-row-css*
@@ -525,10 +526,90 @@
     (when (integerp width)
       (setf (nyxt::width panel) width))))
 
+(defvar *tab-context-ids* (make-hash-table :weakness :key :synchronized t))
+(defvar *tab-context-menus* (make-hash-table :weakness :key :synchronized t))
+
+;; cl-cef omits DOM targets from `:context-menu', so the panel relays tab IDs via `:hover'.
+(defmethod cef:add-listener :around
+    ((panel nyxt/mode/buffer-listing:buffer-listing-panel) (event (eql :hover)) callback &key once-p)
+  (call-next-method panel event
+                    (lambda (view data)
+                      (let ((url (cdr (assoc :url data))))
+                        (if (and (stringp url) (uiop:string-prefix-p "tab:" url))
+                            (setf (gethash view *tab-context-ids*)
+                                  (parse-integer url :start 4 :junk-allowed t))
+                            (funcall callback view data))))
+                    :once-p once-p))
+
+(defun delete-tab-buffers (keep buffers &optional preferred-window)
+  (let ((targets (remove-if #'dead-buffer-p buffers)))
+    (when targets
+      ;; Switch away from closing tabs and delete unshown ones first so lazy tabs stay unloaded.
+      (when (and keep (not (dead-buffer-p keep)) (null (window keep)))
+        (let ((windows (window-list)))
+          (alexandria:when-let
+              ((win (or (and (member preferred-window windows)
+                             (member (buffer preferred-window) targets)
+                             preferred-window)
+                        (find-if (lambda (w) (member (buffer w) targets)) windows))))
+            (ffi-window-set-buffer win keep))))
+      (dolist (buf (append (remove-if #'window targets)
+                           (remove-if-not #'window targets)))
+        (unless (dead-buffer-p buf)
+          (ffi-buffer-delete buf))))))
+
+(defun populate-tab-context-menu (panel)
+  (remhash panel *tab-context-menus*)
+  (alexandria:when-let* ((id (and *browser* (gethash panel *tab-context-ids*)))
+                         (tabs (reverse (buffer-list)))
+                         (target (find id tabs :key #'id)))
+    ;; Stay inside CEF's 26500..28500 user ID range without colliding with Nyxt's 26500+ IDs.
+    (let ((next-id 27500)
+          (actions nil))
+      (flet ((add (label action)
+               (cef:menu-add-item next-id label)
+               (push (cons next-id action) actions)
+               (incf next-id)))
+        (when (plusp (hash-table-count nyxt/renderer/cef::*context-menu-commands-by-id*))
+          (cef:menu-add-separator))
+        (add "Close Tab" :close)
+        (when (cdr (member target tabs))
+          (add "Close Tabs Below" :close-below))
+        (when (cdr tabs)
+          (add "Close Other Tabs" :close-other)))
+      (setf (gethash panel *tab-context-menus*) (cons target actions)))))
+
+(defun run-tab-context-menu-command (panel data)
+  (alexandria:when-let* ((raw-id (cdr (assoc :command-id data)))
+                         (id (and (realp raw-id) (round raw-id)))
+                         (menu (gethash panel *tab-context-menus*))
+                         (action (cdr (assoc id (cdr menu)))))
+    (remhash panel *tab-context-menus*)
+    (let ((target (car menu)))
+      (run-thread "tab-context-menu"
+        (unless (dead-buffer-p target)
+          (ecase action
+            (:close (ffi-buffer-delete target))
+            (:close-below
+             (delete-tab-buffers target (cdr (member target (reverse (buffer-list)))) (window panel)))
+            (:close-other
+             (delete-tab-buffers target (remove target (buffer-list)) (window panel)))))))))
+
+(defmethod nyxt/renderer/cef::initialize-listeners :after
+    ((panel nyxt/mode/buffer-listing:buffer-listing-panel))
+  (cef:add-listener panel :context-menu
+                    (lambda (view data)
+                      (declare (ignore data))
+                      (populate-tab-context-menu view)))
+  (cef:add-listener panel :context-menu-command
+                    (lambda (view data)
+                      (run-tab-context-menu-command view data))))
+
 (defmethod on-signal-load-finished :after
     ((panel nyxt/mode/buffer-listing:buffer-listing-panel) url title)
   (declare (ignore title))
   (when (equal (quri:uri-scheme url) "nyxt")
+    (remhash panel *tab-context-ids*)
     (ffi-buffer-evaluate-javascript-async
      panel
      (format nil
@@ -556,6 +637,20 @@
            if (e.target.closest?.('button.close')) return;
            e.target.closest?.('ul.list > li')?.querySelector('button.close')?.click();
          });
+         let lastTab = null;
+         const reportTab = (target, force = false) => {
+           const node = target?.closest ? target : target?.parentElement;
+           const id = node?.closest?.('ul.list > li')?.dataset.bufferId || '';
+           if (!force && id === lastTab) return;
+           lastTab = id;
+           window.cefQuery?.({request: JSON.stringify({kind: 'hover', url: 'tab:' + id})});
+         };
+         document.addEventListener('pointerover', e => reportTab(e.target), true);
+         document.addEventListener('pointerdown', e => {
+           if (e.button === 2) reportTab(e.target, true);
+         }, true);
+         document.addEventListener('contextmenu', e => reportTab(e.target, true), true);
+         document.documentElement.addEventListener('mouseleave', () => reportTab(null));
        })()"
       (quri:render-uri
        (lisp-url :buffer panel :id "resize-tabs"
