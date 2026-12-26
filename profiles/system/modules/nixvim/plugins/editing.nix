@@ -1,4 +1,4 @@
-{ ... }: {
+{ pkgs, ... }: {
   plugins = {
     nvim-autopairs = {
       enable = true;
@@ -40,6 +40,44 @@
     };
     treesitter = {
       enable = true;
+      grammarPackages = with pkgs.vimPlugins.nvim-treesitter.builtGrammars; [
+        bash
+        c
+        cmake
+        cpp
+        css
+        diff
+        dockerfile
+        git_config
+        git_rebase
+        gitcommit
+        gitignore
+        go
+        gomod
+        gosum
+        html
+        ini
+        javascript
+        json
+        kdl
+        lua
+        luadoc
+        make
+        markdown
+        markdown_inline
+        nix
+        python
+        query
+        regex
+        rust
+        toml
+        tsx
+        typescript
+        vim
+        vimdoc
+        xml
+        yaml
+      ];
       highlight.enable = true;
       indent.enable = true;
       folding.enable = true;
