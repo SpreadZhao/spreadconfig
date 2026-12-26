@@ -1,5 +1,7 @@
 {
-  scriptsDir,
+  appSource,
+  projDir,
+  repoLink,
   theme_background,
   theme_blue,
   theme_bright_background,
@@ -13,10 +15,10 @@
 }:
 
 let
-  previewCmd = "--preview '${scriptsDir}/config/preview_file.sh {} \${FZF_PREVIEW_COLUMNS:-80} \${FZF_PREVIEW_LINES:-24}'";
+  previewCmd = "--preview '${projDir}/${appSource "script-tools" "scripts/preview_file.sh"} {} \${FZF_PREVIEW_COLUMNS:-80} \${FZF_PREVIEW_LINES:-24}'";
 in
 {
-  imports = [ ./scripts.nix ];
+  home.file.".local/bin/fzf-popup".source = repoLink (appSource "fzf" "scripts/fzf-popup");
 
   programs.fzf = {
     enable = true;

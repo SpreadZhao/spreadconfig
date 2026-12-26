@@ -52,7 +52,6 @@ in
     // lib.importJSON ./palette.json
     // {
       agentsProfile = "${config.xdg.stateHome}/spreadconfig/profiles/agents";
-      scriptsDir = "${config.home.homeDirectory}/scripts";
 
       fontFallbacks = {
         emoji = [ fontFamilies.emoji ];

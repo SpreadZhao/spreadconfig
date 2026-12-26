@@ -61,7 +61,7 @@ config_fzf() {
     # Only add preview for bare interactive runs; keep piped/optioned calls untouched.
     fzf() {
         if [[ -t 0 && $# -eq 0 ]]; then
-            command fzf --preview '"$SCRIPT_HOME/config/preview_file.sh" {} "${FZF_PREVIEW_COLUMNS:-80}" "${FZF_PREVIEW_LINES:-24}"'
+            command fzf --preview '"$HOME/workspaces/spreadconfig/profiles/home/modules/script-tools/scripts/preview_file.sh" {} "${FZF_PREVIEW_COLUMNS:-80}" "${FZF_PREVIEW_LINES:-24}"'
         else
             command fzf "$@"
         fi
@@ -78,7 +78,7 @@ config_fzf() {
             command fzf --preview 'ssh -G {}' "$@"
             ;;
         *)
-            command fzf --preview '"$SCRIPT_HOME/config/preview_file.sh" {} "${FZF_PREVIEW_COLUMNS:-80}" "${FZF_PREVIEW_LINES:-24}"' "$@"
+            command fzf --preview '"$HOME/workspaces/spreadconfig/profiles/home/modules/script-tools/scripts/preview_file.sh" {} "${FZF_PREVIEW_COLUMNS:-80}" "${FZF_PREVIEW_LINES:-24}"' "$@"
             ;;
         esac
     }
@@ -121,7 +121,7 @@ config_fzf_tab() {
 
     zstyle ':completion:*' completer _extensions _complete _approximate
 
-    zstyle ':fzf-tab:complete:*:*' fzf-preview '[ -e "$realpath" ] && "$SCRIPT_HOME/config/preview_file.sh" "$realpath" "${FZF_PREVIEW_COLUMNS:-80}" "${FZF_PREVIEW_LINES:-24}"'
+    zstyle ':fzf-tab:complete:*:*' fzf-preview '[ -e "$realpath" ] && "$HOME/workspaces/spreadconfig/profiles/home/modules/script-tools/scripts/preview_file.sh" "$realpath" "${FZF_PREVIEW_COLUMNS:-80}" "${FZF_PREVIEW_LINES:-24}"'
     zstyle ':fzf-tab:*' use-fzf-default-opts yes                                    # Use FZF_DEFAULT_OPTS
     zstyle ':fzf-tab:*' switch-group '<' '>'                                        # Switch completion groups with < >
 }

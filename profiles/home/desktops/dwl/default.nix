@@ -1,4 +1,5 @@
 {
+  appSource,
   config,
   host,
   lib,
@@ -58,7 +59,6 @@ in
         "XDG_SESSION_TYPE"
         "XDG_SESSION_DESKTOP"
         "PATH"
-        "SCRIPT_HOME"
       ];
       modkey = "WLR_MODIFIER_LOGO";
       rootcolor = "0x${theme_background}ff";
@@ -125,11 +125,11 @@ in
         "MODKEY|WLR_MODIFIER_CTRL|WLR_MODIFIER_SHIFT, XKB_KEY_l" =
           ''spawn, SHCMD("\"${projDir}/profiles/home/desktops/dwl/scripts/dwl_lock.sh\"")'';
         "MODKEY|WLR_MODIFIER_SHIFT, XKB_KEY_a" =
-          ''spawn, SHCMD("\"''${SCRIPT_HOME:-$HOME/scripts}/util/screenshot.sh\"")'';
+          ''spawn, SHCMD("\"${projDir}/profiles/home/desktops/dwl/scripts/screenshot.sh\"")'';
         "MODKEY|WLR_MODIFIER_CTRL|WLR_MODIFIER_SHIFT, XKB_KEY_a" =
-          ''spawn, SHCMD("\"''${SCRIPT_HOME:-$HOME/scripts}/util/screenshot.sh\" -o")'';
+          ''spawn, SHCMD("\"${projDir}/profiles/home/desktops/dwl/scripts/screenshot.sh\" -o")'';
         "MODKEY|WLR_MODIFIER_SHIFT, XKB_KEY_v" =
-          ''spawn, SHCMD("\"''${SCRIPT_HOME:-$HOME/scripts}/util/clipboard_history.sh\"")'';
+          ''spawn, SHCMD("\"${projDir}/${appSource "clipboard-history" "scripts/clipboard_history.sh"}\"")'';
         "MODKEY, XKB_KEY_t" = ''spawn, SHCMD("\"${projDir}/profiles/home/desktops/dwl/scripts/tray.sh\"")'';
         "MODKEY|WLR_MODIFIER_CTRL|WLR_MODIFIER_SHIFT, XKB_KEY_n" =
           ''spawn, SHCMD("notification-history browse")'';
@@ -205,6 +205,7 @@ in
     programs.slstatus.enable = true;
     home.packages = [
       dwlSession
+      pkgs.lswt
       pkgs.wlopm
       pkgs.wlrctl
       pkgs.wtype

@@ -1,7 +1,7 @@
 set drawbox
 set icons
 set relativenumber
-set previewer ~/scripts/config/preview_file.sh
+set previewer ~/workspaces/spreadconfig/profiles/home/modules/script-tools/scripts/preview_file.sh
 set errorfmt "\033[1;38;2;188;63;60m%s\033[0m"
 set selectfmt "\033[7;38;2;71;162;237m"
 set visualfmt "\033[7;38;2;71;204;177m"

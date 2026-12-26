@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-script_home="${SCRIPT_HOME:-$HOME/scripts}"
+script_path=$(readlink -f -- "${BASH_SOURCE[0]}")
+repo_root=${script_path%/profiles/home/desktops/*}
 temporary_image=""
 freeze_pid=""
 
@@ -66,4 +67,4 @@ case "${1:-}" in
 	;;
 esac
 
-"$script_home/util/image_action_menu.sh" "$temporary_image" "$prefix"
+"$repo_root/profiles/home/modules/script-tools/scripts/image_action_menu.sh" "$temporary_image" "$prefix"

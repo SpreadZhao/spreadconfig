@@ -1,4 +1,3 @@
-{ appEntries, ... }:
 {
   services.cliphist = {
     enable = true;
@@ -7,5 +6,4 @@
       "1000"
     ];
   };
-  spreadconfig.scriptFiles = appEntries "clipboard-history" "scripts";
 }

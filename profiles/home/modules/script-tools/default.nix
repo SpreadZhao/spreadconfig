@@ -1,20 +1,15 @@
 {
-  lib,
+  appSource,
   pkgs,
-  scriptsDir,
+  projDir,
   ...
 }:
 
 {
-  imports = [ ./scripts.nix ];
-
-  # Shared tools precede Nix maintenance commands on PATH.
-  home.sessionPath = lib.mkOrder 200 [ "$SCRIPT_HOME/util/bin" ];
-
   xdg.desktopEntries.change_audio = {
     name = "Change Audio Device";
     type = "Application";
-    exec = "${pkgs.python3}/bin/python3 ${scriptsDir}/util/change_audio.py";
+    exec = "${pkgs.python3}/bin/python3 ${projDir}/${appSource "script-tools" "scripts/change_audio.py"}";
     categories = [
       "AudioVideo"
       "Utility"
