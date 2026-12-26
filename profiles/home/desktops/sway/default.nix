@@ -50,7 +50,6 @@ let
 in
 {
   imports = [
-    ./kanshi.nix
     ./services.nix
     ./swayidle.nix
     ./tray.nix
@@ -60,6 +59,7 @@ in
     swayPackage
     swaySession
     pkgs.i3status-rust
+    pkgs.jq
   ];
 
   xdg.configFile = {
@@ -74,10 +74,18 @@ in
       repoLink "profiles/home/desktops/sway/files/i3status-rust.toml";
   };
 
-  xdg.desktopEntries.lock_policy = {
-    name = "Screen Timeout";
-    comment = "Choose when the unlocked desktop turns the displays off";
-    exec = "${projDir}/profiles/home/desktops/sway/scripts/lock_policy.sh";
-    type = "Application";
+  xdg.desktopEntries = {
+    lock_policy = {
+      name = "Screen Timeout";
+      comment = "Choose when the unlocked desktop turns the displays off";
+      exec = "${projDir}/profiles/home/desktops/sway/scripts/lock_policy.sh";
+      type = "Application";
+    };
+    toggle_monitor = {
+      name = "Toggle Monitor";
+      comment = "Enable or disable a connected display";
+      exec = "${projDir}/profiles/home/desktops/sway/scripts/toggle_output.sh";
+      type = "Application";
+    };
   };
 }

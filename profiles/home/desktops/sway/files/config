@@ -174,3 +174,4 @@ bar {
 }
 
 include host.conf
+exec_always "$sway_scripts/toggle_output.sh" --ensure
