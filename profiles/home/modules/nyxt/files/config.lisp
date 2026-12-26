@@ -183,6 +183,41 @@
 (define-configuration message-buffer
   ((height 0)))
 
+(defvar *page-context-links* (make-hash-table :weakness :key :synchronized t))
+(defvar *page-context-menu-links* (make-hash-table :weakness :key :synchronized t))
+
+;; cl-cef omits DOM targets from `:context-menu', so pages relay element URLs via `:hover'.
+(defmethod cef:add-listener :around
+    ((buffer web-buffer) (event (eql :hover)) callback &key once-p)
+  (if (panel-buffer-p buffer)
+      (call-next-method)
+      (call-next-method buffer event
+                        (lambda (view data)
+                          (let ((url (cdr (assoc :url data))))
+                            (if (and (stringp url) (uiop:string-prefix-p "!ctx:" url))
+                                (let ((link (subseq url 5)))
+                                  (setf (gethash view *page-context-links*)
+                                        (and (plusp (length link)) link)))
+                                (funcall callback view data))))
+                        :once-p once-p)))
+
+(defun populate-page-context-menu (buffer)
+  (remhash buffer *page-context-menu-links*)
+  (alexandria:when-let ((link (gethash buffer *page-context-links*)))
+    (when (plusp (hash-table-count nyxt/renderer/cef::*context-menu-commands-by-id*))
+      (cef:menu-add-separator))
+    ;; Stay inside CEF's 26500..28500 user ID range without colliding with Nyxt's 26500+ IDs.
+    (cef:menu-add-item 27500 "Copy Link")
+    (setf (gethash buffer *page-context-menu-links*) link)))
+
+(defun run-page-context-menu-command (buffer data)
+  (alexandria:when-let* ((raw-id (cdr (assoc :command-id data)))
+                         (id (and (realp raw-id) (round raw-id)))
+                         (link (and (= id 27500) (gethash buffer *page-context-menu-links*))))
+    (remhash buffer *page-context-menu-links*)
+    (run-thread "page-context-menu"
+      (echo "~s copied to clipboard." (copy-to-clipboard link)))))
+
 (defmethod nyxt/renderer/cef::initialize-listeners :after ((buffer web-buffer))
   (cef:add-user-script
    (cef:web-contents buffer)
@@ -191,7 +226,62 @@
       if (!event.target.closest(links) || event.relatedTarget?.closest?.(links)) return;
       window.cefQuery({request: JSON.stringify({kind: 'hover', url: ''})});
     }, true);"
-   :run-at :document-start))
+   :run-at :document-start)
+  (unless (panel-buffer-p buffer)
+    (cef:add-user-script
+     (cef:web-contents buffer)
+     "(() => {
+        const elementUrl = event => {
+          const path = event.composedPath ? event.composedPath() : [];
+          const nodes = path.length ? path : (() => {
+            const list = [];
+            for (let n = event.target; n; n = n.parentElement || n.getRootNode?.()?.host) list.push(n);
+            return list;
+          })();
+          let media = '';
+          for (const node of nodes) {
+            if (!node || node.nodeType !== 1) continue;
+            const tag = node.localName;
+            if (tag === 'a' || tag === 'area') {
+              const raw = typeof node.href === 'string' ? node.href : node.href?.baseVal;
+              if (raw) {
+                try { return new URL(raw, document.baseURI).href; } catch { return raw; }
+              }
+            }
+            if (!media && (tag === 'img' || tag === 'video' || tag === 'audio' || tag === 'source')) {
+              media = node.currentSrc
+                || (node.getAttribute('src') ? node.src : '')
+                || ((tag === 'video' || tag === 'audio')
+                    && node.querySelector('source[src]:not([src=\"\"])')?.src)
+                || '';
+            }
+          }
+          return media;
+        };
+        let lastLink = null;
+        const reportLink = (event, force = false) => {
+          const url = event ? elementUrl(event) : '';
+          if (!force && url === lastLink) return;
+          lastLink = url;
+          window.cefQuery?.({request: JSON.stringify({kind: 'hover', url: '!ctx:' + url})});
+        };
+        document.addEventListener('pointerover', e => reportLink(e), true);
+        document.addEventListener('pointerdown', e => {
+          if (e.button === 2) reportLink(e, true);
+        }, true);
+        document.addEventListener('contextmenu', e => reportLink(e, true), true);
+        document.addEventListener('pointerout', e => {
+          if (!e.relatedTarget) reportLink(null);
+        }, true);
+      })();"
+     :run-at :document-start)
+    (cef:add-listener buffer :context-menu
+                      (lambda (view data)
+                        (declare (ignore data))
+                        (populate-page-context-menu view)))
+    (cef:add-listener buffer :context-menu-command
+                      (lambda (view data)
+                        (run-page-context-menu-command view data)))))
 
 (defun hovered-url (html)
   (when (find #\< html)
@@ -325,7 +415,9 @@
 ;; Use `:before' and `buffer-loaded-hook' so Nyxt 5.3's `:after' snapshot methods stay intact.
 (defmethod on-signal-load-started :before ((page web-buffer) url)
   (declare (ignore url))
-  (remhash page *tab-icons*))
+  (remhash page *tab-icons*)
+  (remhash page *page-context-links*)
+  (remhash page *page-context-menu-links*))
 
 (defun update-tab-icon (page)
   (let ((url (url page)))
