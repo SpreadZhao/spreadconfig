@@ -124,15 +124,19 @@
           };
           packages =
             pkgs: with pkgs; [
+              bash-language-server
               deadnix
               git
               jq
+              lua-language-server
+              nixd
               nixfmt
               nixfmt-tree
               ripgrep
               shellcheck
               shfmt
               statix
+              yaml-language-server
             ];
         };
 

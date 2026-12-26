@@ -1,12 +1,20 @@
 local M = {}
 
--- These tools are used by the respective upstream root callbacks.
-local prerequisites = { gopls = { "go" }, rust_analyzer = { "cargo" } }
+-- Upstream root callbacks or function cmd launchers invoke these executables.
+local prerequisites = {
+	gopls = { "go" },
+	rust_analyzer = { "cargo" },
+	yamlls = { "yaml-language-server" },
+}
 
 function M.available(name)
 	local config = vim.lsp.config[name]
 	local command = config and config.cmd
-	if type(command) ~= "table" or vim.fn.executable(command[1]) ~= 1 then
+	if type(command) == "table" then
+		if vim.fn.executable(command[1]) ~= 1 then
+			return false
+		end
+	elseif type(command) ~= "function" or not prerequisites[name] then
 		return false
 	end
 	for _, executable in ipairs(prerequisites[name] or {}) do

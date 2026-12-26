@@ -1,3 +1,7 @@
 {
-  lsp.servers.nixd.enable = true;
+  lsp.servers.nixd = {
+    enable = true;
+    activate = false;
+    package = null;
+  };
 }
