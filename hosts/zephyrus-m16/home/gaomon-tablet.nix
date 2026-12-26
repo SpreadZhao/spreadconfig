@@ -1,4 +1,9 @@
-{ lib, pkgs, ... }:
+{
+  host,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   bindings = import ../gaomon-bindings.nix;
@@ -34,13 +39,6 @@ let
   };
 in
 {
-  wayland.windowManager.dwl.tabletRules = [
-    {
-      name = deviceName;
-      output = "DP-3";
-    }
-  ];
-
   assertions = [
     {
       assertion = builtins.attrNames bindings == builtins.attrNames inputCombinations;
@@ -71,4 +69,12 @@ in
       }) (lib.filterAttrs (_: action: action != null) bindings)
     );
   };
+}
+// lib.optionalAttrs (host.profile.desktop == "dwl") {
+  wayland.windowManager.dwl.tabletRules = [
+    {
+      name = deviceName;
+      output = "DP-3";
+    }
+  ];
 }

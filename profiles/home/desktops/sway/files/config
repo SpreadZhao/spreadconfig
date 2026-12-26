@@ -1,0 +1,176 @@
+### Session
+xwayland disable
+seat seat0 xcursor_theme Adwaita 36
+exec sway-session --startup
+
+### Variables
+set $mod Mod4
+set $left h
+set $down j
+set $up k
+set $right l
+set $term footclient
+# Sway starts without DISPLAY when xwayland is disabled; expose xwayland-satellite to launched apps.
+set $menu env DISPLAY=:0 fuzzel
+set $sway_scripts $HOME/workspaces/spreadconfig/profiles/home/desktops/sway/scripts
+
+### Output and appearance
+output * bg #000000 solid_color
+
+focus_follows_mouse no
+
+font pango:Noto Sans, Noto Sans CJK SC, Symbols Nerd Font, Noto Color Emoji 12
+default_border pixel 1
+default_floating_border pixel 1
+titlebar_border_thickness 1
+titlebar_padding 4 1
+
+client.focused          #ffffff #3a3a3a #ffc66d #ffc66d #ffffff
+client.focused_inactive #72737a #000000 #d4d4d4 #72737a #72737a
+client.unfocused        #3a3a3a #000000 #72737a #3a3a3a #3a3a3a
+client.urgent           #ff0000 #ff0000 #ffffff #ff0000 #ff0000
+
+### Input
+input type:keyboard {
+    xkb_numlock enabled
+}
+
+input type:touchpad {
+    tap enabled
+    drag_lock enabled
+    natural_scroll enabled
+    pointer_accel 0.5
+}
+
+### Window rules
+for_window [app_id="dropdown-foot"] floating enable, resize set width 80 ppt height 75 ppt, move position center, move scratchpad, scratchpad show
+for_window [app_id="lick-foot"] floating enable, resize set width 75 ppt height 60 ppt, move position center
+for_window [app_id="swayimg-pin"] floating enable, sticky enable
+for_window [app_id="satty"] floating enable, resize set width 80 ppt height 80 ppt, move position center
+for_window [shell=".*"] inhibit_idle fullscreen
+
+### Key bindings
+# Basics and session
+    bindsym $mod+Shift+Return exec $term
+    bindsym $mod+Return exec footclient tmux
+    bindsym $mod+Ctrl+Return exec swaymsg '[app_id="dropdown-foot"] scratchpad show' >/dev/null 2>&1 || exec footclient -a dropdown-foot
+    bindsym $mod+space exec $menu
+    bindsym $mod+Shift+c kill
+    bindsym $mod+Shift+r reload
+    bindsym $mod+Shift+q exec swaynag -t warning -m 'You pressed the exit shortcut. Do you really want to exit sway? This will end your Wayland session.' -B 'Yes, exit sway' 'swaymsg exit'
+    bindsym $mod+b bar mode toggle
+    bindsym $mod+Ctrl+l exec swaylock
+    bindsym $mod+Ctrl+Shift+l exec "$sway_scripts/sway_lock.sh"
+    floating_modifier $mod normal
+
+# Desktop tools and scripts
+    bindsym $mod+t exec "$sway_scripts/tray.sh"
+    bindsym $mod+Shift+a exec "$sway_scripts/screenshot.sh"
+    bindsym $mod+Ctrl+Shift+a exec "$sway_scripts/screenshot.sh" -o
+    bindsym $mod+Shift+v exec "$HOME/workspaces/spreadconfig/profiles/home/modules/clipboard-history/scripts/clipboard_history.sh"
+    bindsym $mod+Ctrl+Shift+n exec notification-history browse
+    bindsym $mod+z exec shmooz
+
+# Focus and window movement
+    bindsym $mod+$left focus left
+    bindsym $mod+$down focus down
+    bindsym $mod+$up focus up
+    bindsym $mod+$right focus right
+
+    bindsym $mod+Shift+$left move left
+    bindsym $mod+Shift+$down move down
+    bindsym $mod+Shift+$up move up
+    bindsym $mod+Shift+$right move right
+
+    bindsym $mod+Ctrl+f focus mode_toggle
+    bindsym $mod+a focus parent
+
+# Workspaces
+    bindsym $mod+1 workspace number 1
+    bindsym $mod+2 workspace number 2
+    bindsym $mod+3 workspace number 3
+    bindsym $mod+4 workspace number 4
+    bindsym $mod+5 workspace number 5
+    bindsym $mod+6 workspace number 6
+    bindsym $mod+7 workspace number 7
+    bindsym $mod+8 workspace number 8
+    bindsym $mod+9 workspace number 9
+    bindsym $mod+0 workspace number 10
+
+    bindsym $mod+Shift+1 move container to workspace number 1
+    bindsym $mod+Shift+2 move container to workspace number 2
+    bindsym $mod+Shift+3 move container to workspace number 3
+    bindsym $mod+Shift+4 move container to workspace number 4
+    bindsym $mod+Shift+5 move container to workspace number 5
+    bindsym $mod+Shift+6 move container to workspace number 6
+    bindsym $mod+Shift+7 move container to workspace number 7
+    bindsym $mod+Shift+8 move container to workspace number 8
+    bindsym $mod+Shift+9 move container to workspace number 9
+    bindsym $mod+Shift+0 move container to workspace number 10
+
+# Outputs
+    bindsym $mod+Mod1+$left focus output left
+    bindsym $mod+Mod1+$down focus output down
+    bindsym $mod+Mod1+$up focus output up
+    bindsym $mod+Mod1+$right focus output right
+
+    bindsym $mod+Mod1+Shift+$left move container to output left
+    bindsym $mod+Mod1+Shift+$down move container to output down
+    bindsym $mod+Mod1+Shift+$up move container to output up
+    bindsym $mod+Mod1+Shift+$right move container to output right
+
+# Layout and window states
+    bindsym $mod+Shift+m split toggle
+    bindsym $mod+m layout toggle split tabbed stacking
+    bindsym $mod+f fullscreen
+    bindsym $mod+Shift+f floating toggle
+
+# Scratchpad
+    bindsym $mod+Shift+minus move scratchpad
+    bindsym $mod+minus scratchpad show
+
+# Resizing containers
+mode "resize" {
+    bindsym $left resize shrink width 10px
+    bindsym $down resize grow height 10px
+    bindsym $up resize shrink height 10px
+    bindsym $right resize grow width 10px
+
+    bindsym Return mode "default"
+    bindsym Escape mode "default"
+}
+bindsym $mod+r mode "resize"
+
+# Volume and brightness
+    bindsym --locked XF86AudioMute exec wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
+    bindsym --locked XF86AudioLowerVolume exec wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-
+    bindsym --locked XF86AudioRaiseVolume exec wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+ -l 1.0
+    bindsym --locked XF86AudioMicMute exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle
+    bindsym --locked XF86MonBrightnessDown exec brightnessctl --class=backlight set 5%-
+    bindsym --locked XF86MonBrightnessUp exec brightnessctl --class=backlight set 5%+
+
+### Status Bar
+bar {
+    position top
+    font pango:Noto Sans, Noto Sans CJK SC, Symbols Nerd Font, Noto Color Emoji 12
+    height 22
+    status_command i3status-rs
+    status_padding 0
+    status_edge_padding 0
+    gaps 0
+    # Leave StatusNotifierWatcher ownership to sni-watcher.
+    tray_output none
+
+    colors {
+        background #000000
+        statusline #d4d4d4
+        separator #3a3a3a
+        focused_workspace #3a3a3a #3a3a3a #ffc66d
+        active_workspace #1f1f1f #1f1f1f #d4d4d4
+        inactive_workspace #000000 #000000 #72737a
+        urgent_workspace #ff0000 #ff0000 #ffffff
+        binding_mode #ffc66d #ffc66d #000000
+    }
+}
+
+include host.conf

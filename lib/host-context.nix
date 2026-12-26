@@ -13,7 +13,7 @@ let
   }
   // (declaration.capabilities or { });
   profile = lib.recursiveUpdate {
-    desktop = "dwl";
+    desktop = "sway";
     nixos = {
       proxy.enable = true;
       bluetooth.enable = true;
@@ -29,6 +29,10 @@ let
   require = condition: message: lib.asserts.assertMsg condition "host ${name}: ${message}";
 in
 assert require (builtins.isString name && name != "") "name must be nonempty";
+assert require (builtins.elem profile.desktop [
+  "dwl"
+  "sway"
+]) "invalid desktop";
 assert require (builtins.elem declaration.formFactor [
   "laptop"
   "desktop"

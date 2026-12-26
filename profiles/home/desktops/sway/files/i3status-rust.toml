@@ -1,0 +1,104 @@
+icons_format = "{icon}"
+
+[theme]
+theme = "plain"
+
+[theme.overrides]
+idle_bg = "#000000"
+idle_fg = "#d4d4d4"
+info_bg = "#000000"
+info_fg = "#47a2ed"
+good_bg = "#000000"
+good_fg = "#6a9955"
+warning_bg = "#000000"
+warning_fg = "#e6e6aa"
+critical_bg = "#000000"
+critical_fg = "#ff0000"
+separator = ""
+separator_bg = "#000000"
+separator_fg = "#000000"
+
+[icons]
+icons = "material-nf"
+
+[[block]]
+block = "focused_window"
+format = "$title.str(max_w:40) |"
+
+[[block]]
+block = "cpu"
+interval = 5
+format = "$utilization.eng(w:1,hide_unit:true)$icon"
+[block.theme_overrides]
+idle_fg = "#ffc66d"
+info_fg = "#ffc66d"
+good_fg = "#ffc66d"
+warning_fg = "#ffc66d"
+
+[[block]]
+block = "memory"
+interval = 5
+format = "$mem_used_percents.eng(w:1,hide_unit:true)$icon"
+[block.theme_overrides]
+idle_fg = "#3181a7"
+info_fg = "#3181a7"
+good_fg = "#3181a7"
+
+[[block]]
+block = "temperature"
+interval = 5
+good = 20
+idle = 59
+info = 59
+warning = 79
+format = "$max.eng(w:1,hide_unit:true)$icon"
+[block.theme_overrides]
+idle_fg = "#6a9955"
+good_fg = "#6a9955"
+info_fg = "#6a9955"
+warning_fg = "#e6e6aa"
+critical_fg = "#ff0000"
+
+[[block]]
+block = "sound"
+device_kind = "sink"
+show_volume_when_muted = true
+format = "{$volume.eng(w:1,hide_unit:true)|}$icon"
+[block.theme_overrides]
+idle_fg = "#47a2ed"
+info_fg = "#47a2ed"
+good_fg = "#47a2ed"
+
+[[block]]
+block = "sound"
+device_kind = "source"
+show_volume_when_muted = true
+format = "{$volume.eng(w:1,hide_unit:true)|}$icon"
+[block.theme_overrides]
+idle_fg = "#47a2ed"
+info_fg = "#47a2ed"
+good_fg = "#47a2ed"
+
+[[block]]
+block = "battery"
+format = "$percentage.eng(w:1,hide_unit:true)$icon"
+charging_format = "$percentage.eng(w:1,hide_unit:true)$icon"
+not_charging_format = "$percentage.eng(w:1,hide_unit:true)$icon"
+full_format = "$percentage.eng(w:1,hide_unit:true)$icon"
+empty_format = "$percentage.eng(w:1,hide_unit:true)$icon"
+missing_format = ""
+[block.theme_overrides]
+idle_fg = "#bc3f3c"
+info_fg = "#bc3f3c"
+good_fg = "#bc3f3c"
+warning_fg = "#e6e6aa"
+critical_fg = "#ff0000"
+
+[[block]]
+block = "time"
+interval = 10
+format = "$timestamp.datetime(f:'%H:%M')"
+[block.theme_overrides]
+idle_fg = "#6a9955"
+info_fg = "#6a9955"
+good_fg = "#6a9955"
