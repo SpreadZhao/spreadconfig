@@ -13,6 +13,7 @@ let
   }
   // (declaration.capabilities or { });
   profile = lib.recursiveUpdate {
+    desktop = "dwl";
     nixos = {
       proxy.enable = true;
       bluetooth.enable = true;

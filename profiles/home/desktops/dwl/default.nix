@@ -5,7 +5,7 @@
   fontFamilies,
   inputs,
   pkgs,
-  scriptsDir,
+  projDir,
   theme_background,
   theme_bright_background,
   theme_bright_dark,
@@ -32,14 +32,15 @@ let
       XDG_SESSION_TYPE = "wayland";
       XDG_SESSION_DESKTOP = "dwl";
     };
-    text = builtins.readFile ./scripts/dwl/dwl-session.sh;
+    text = builtins.readFile ./scripts/dwl-session.sh;
   };
 in
 {
   imports = [
     inputs.spreadless.homeManagerModules.dwl
-    ./scripts.nix
+    ./kanshi.nix
     ./services.nix
+    ./slstatus
     ./swayidle.nix
     ./tray.nix
   ];
@@ -122,14 +123,14 @@ in
         "MODKEY, XKB_KEY_b" = "togglebar, {0}";
         "MODKEY|WLR_MODIFIER_SHIFT, XKB_KEY_l" = ''spawn, SHCMD("swaylock")'';
         "MODKEY|WLR_MODIFIER_CTRL|WLR_MODIFIER_SHIFT, XKB_KEY_l" =
-          ''spawn, SHCMD("\"''${SCRIPT_HOME:-$HOME/scripts}/dwl/dwl_lock.sh\"")'';
+          ''spawn, SHCMD("\"${projDir}/profiles/home/desktops/dwl/scripts/dwl_lock.sh\"")'';
         "MODKEY|WLR_MODIFIER_SHIFT, XKB_KEY_a" =
           ''spawn, SHCMD("\"''${SCRIPT_HOME:-$HOME/scripts}/util/screenshot.sh\"")'';
         "MODKEY|WLR_MODIFIER_CTRL|WLR_MODIFIER_SHIFT, XKB_KEY_a" =
           ''spawn, SHCMD("\"''${SCRIPT_HOME:-$HOME/scripts}/util/screenshot.sh\" -o")'';
         "MODKEY|WLR_MODIFIER_SHIFT, XKB_KEY_v" =
           ''spawn, SHCMD("\"''${SCRIPT_HOME:-$HOME/scripts}/util/clipboard_history.sh\"")'';
-        "MODKEY, XKB_KEY_t" = ''spawn, SHCMD("\"''${SCRIPT_HOME:-$HOME/scripts}/dwl/tray.sh\"")'';
+        "MODKEY, XKB_KEY_t" = ''spawn, SHCMD("\"${projDir}/profiles/home/desktops/dwl/scripts/tray.sh\"")'';
         "MODKEY|WLR_MODIFIER_CTRL|WLR_MODIFIER_SHIFT, XKB_KEY_n" =
           ''spawn, SHCMD("notification-history browse")'';
         "MODKEY, XKB_KEY_z" = ''spawn, SHCMD("shmooz")'';
@@ -211,7 +212,7 @@ in
     xdg.desktopEntries.lock_policy = {
       name = "Screen Timeout";
       comment = "Choose when the unlocked desktop turns the displays off";
-      exec = "${scriptsDir}/dwl/lock_policy.sh";
+      exec = "${projDir}/profiles/home/desktops/dwl/scripts/lock_policy.sh";
       type = "Application";
     };
   };
