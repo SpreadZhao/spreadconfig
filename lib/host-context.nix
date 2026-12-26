@@ -14,7 +14,6 @@ let
   // (declaration.capabilities or { });
   profile = lib.recursiveUpdate {
     nixos = {
-      rocmSupport = false;
       proxy.enable = true;
       bluetooth.enable = true;
       textbridge.bluetooth.enable = true;
@@ -55,9 +54,6 @@ assert require (lib.all (
 assert require (lib.all (value: value == null || builtins.isBool value) (
   lib.attrValues capabilities
 )) "capabilities must be booleans or null (unknown)";
-assert require (
-  !profile.nixos.rocmSupport || hasGpu "amd"
-) "global ROCm support requires an AMD GPU";
 assert require (
   builtins.isAttrs declaration.modules
   && lib.all builtins.isPath (declaration.modules.nixos ++ declaration.modules.home)

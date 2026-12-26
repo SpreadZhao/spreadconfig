@@ -155,11 +155,12 @@ mkdir "hosts/$target_host" &&
 ```
 
 In `hosts/<host>/host.nix`, adjust the form factor, CPU, GPU list and
-capabilities. Use `null` for unknown capabilities. Create `nixos/profile.nix`
-containing `{ }`, `nixos/default.nix` containing `{ }` and `home.nix`
-containing `{ }`. `profiles/system/modules/networking.nix` sets
-`networking.hostName` from `host.name`, and `profiles/system/modules/steam.nix`
-enables `hardware.graphics` with 32-bit support.
+capabilities. Use `null` for unknown capabilities. Create `nixos/default.nix`
+containing `{ }`, and add `nixos/profile.nix`, `home/profile.nix` or `home.nix`
+with matching entries in `host.nix` only when the host needs overrides.
+`profiles/system/modules/networking.nix` sets `networking.hostName` from
+`host.name`, and `profiles/system/modules/steam.nix` enables `hardware.graphics`
+with 32-bit support.
 
 Add drivers and any PRIME addresses to `nixos/` for the actual hardware. To
 enable kanshi, create `home/kanshi/files/config` with the machine's output
@@ -183,9 +184,10 @@ By default, Home Manager starts Clash Verge at graphical login. It needs a
 subscription and a listener at `127.0.0.1:7897`. Disable its automatic updates
 (`auto_check_update: false`) so Nix manages the package.
 
-For direct access, set `proxy.enable = false;` in the host's `nixos/profile.nix`.
-This also disables Clash Verge. For a LAN proxy, keep the default profile,
-save this module as `nixos/install-proxy.nix` and import it from `nixos/default.nix`.
+For direct access, set `proxy.enable = false;` in `profile.nixos` (in `host.nix`
+or an imported `nixos/profile.nix`). This also disables Clash Verge. For a LAN
+proxy, keep the default profile, save this module as `nixos/install-proxy.nix`
+and import it from `nixos/default.nix`.
 
 ```nix
 { lib, ... }:
