@@ -59,8 +59,8 @@ for_window [shell=".*"] inhibit_idle fullscreen
     bindsym $mod+Shift+r reload
     bindsym $mod+Shift+q exec swaynag -t warning -m 'You pressed the exit shortcut. Do you really want to exit sway? This will end your Wayland session.' -B 'Yes, exit sway' 'swaymsg exit'
     bindsym $mod+b bar mode toggle
-    bindsym $mod+Ctrl+l exec swaylock
-    bindsym $mod+Ctrl+Shift+l exec "$sway_scripts/sway_lock.sh"
+    bindsym $mod+BackSpace exec swaylock
+    bindsym $mod+Shift+BackSpace exec "$sway_scripts/sway_lock.sh"
     floating_modifier $mod normal
 
 # Desktop tools and scripts
@@ -109,15 +109,15 @@ for_window [shell=".*"] inhibit_idle fullscreen
     bindsym $mod+Shift+0 move container to workspace number 10
 
 # Outputs
-    bindsym $mod+Mod1+$left focus output left
-    bindsym $mod+Mod1+$down focus output down
-    bindsym $mod+Mod1+$up focus output up
-    bindsym $mod+Mod1+$right focus output right
+    bindsym $mod+Ctrl+$left focus output left
+    bindsym $mod+Ctrl+$down focus output down
+    bindsym $mod+Ctrl+$up focus output up
+    bindsym $mod+Ctrl+$right focus output right
 
-    bindsym $mod+Mod1+Shift+$left move container to output left
-    bindsym $mod+Mod1+Shift+$down move container to output down
-    bindsym $mod+Mod1+Shift+$up move container to output up
-    bindsym $mod+Mod1+Shift+$right move container to output right
+    bindsym $mod+Ctrl+Shift+$left move container to output left, focus output left
+    bindsym $mod+Ctrl+Shift+$down move container to output down, focus output down
+    bindsym $mod+Ctrl+Shift+$up move container to output up, focus output up
+    bindsym $mod+Ctrl+Shift+$right move container to output right, focus output right
 
 # Layout and window states
     bindsym $mod+Shift+m split toggle
