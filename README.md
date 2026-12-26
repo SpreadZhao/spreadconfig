@@ -10,8 +10,8 @@ Follow the [installation guide](docs/install.md) to set up a host,
 
 ## Maintenance
 
-Run these commands as your regular user. Home Manager adds
-[`scripts/nix/`](scripts/nix/) to your PATH through `~/scripts/nix`.
+Run these commands as your regular user. Home Manager links the commands in
+[`scripts/nix/`](scripts/nix/) into `~/.local/bin`.
 
 | Target | Build only | Apply locked versions | Update and apply |
 | --- | --- | --- | --- |

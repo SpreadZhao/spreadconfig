@@ -1,14 +1,16 @@
 {
+  appSource,
   config,
   lib,
   pkgs,
-  appEntries,
-  scriptsDir,
+  repoLink,
   ...
 }:
 {
   home.packages = [ pkgs.sqlite ];
-  spreadconfig.scriptFiles = appEntries "notification-history" "scripts";
+  home.file.".local/bin/notification-history".source = repoLink (
+    appSource "notification-history" "scripts/notification-history"
+  );
 
   systemd.user.services.notification-history = lib.mkIf config.services.fnott.enable {
     Unit = {
@@ -18,7 +20,7 @@
     };
     Service = {
       Type = "simple";
-      ExecStart = "${scriptsDir}/util/bin/notification-history listen";
+      ExecStart = "${config.home.homeDirectory}/.local/bin/notification-history listen";
       Environment = [
         "PATH=${
           lib.makeBinPath [

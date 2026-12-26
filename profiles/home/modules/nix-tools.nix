@@ -1,8 +1,10 @@
-{ lib, repoEntries, ... }:
+{ repoLink, ... }:
 
 {
-  spreadconfig.scriptFiles = lib.mapAttrs' (name: lib.nameValuePair "nix/${name}") (
-    repoEntries "scripts/nix"
-  );
-  home.sessionPath = lib.mkOrder 300 [ "$SCRIPT_HOME/nix" ];
+  home.file = {
+    ".local/bin/nix_clean".source = repoLink "scripts/nix/nix_clean";
+    ".local/bin/nix_update".source = repoLink "scripts/nix/nix_update";
+    ".local/bin/sns".source = repoLink "scripts/nix/sns";
+    ".local/bin/sns_until".source = repoLink "scripts/nix/sns_until";
+  };
 }

@@ -7,7 +7,7 @@ fi
 
 GIT_AI_LIB_PATH="$(readlink -f "${BASH_SOURCE[0]}")"
 GIT_AI_LIB_DIR="$(cd -- "$(dirname -- "$GIT_AI_LIB_PATH")" && pwd -P)"
-# shellcheck source=profiles/home/modules/git/scripts/util/config/git-ai.sh
+# shellcheck source=profiles/home/modules/git/scripts/config/git-ai.sh
 source "$GIT_AI_LIB_DIR/../config/git-ai.sh"
 
 git_ai_format_details() {

@@ -109,7 +109,6 @@ in
 {
   inherit
     repoLink
-    repoEntries
     repoTree
     appSource
     appEntries

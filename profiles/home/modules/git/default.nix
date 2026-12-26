@@ -1,7 +1,12 @@
-{ pkgs, ... }:
+{
+  appSource,
+  pkgs,
+  repoLink,
+  ...
+}:
 
 {
-  imports = [ ./scripts.nix ];
+  home.file.".local/bin/git-ai-commit".source = repoLink (appSource "git" "scripts/git-ai-commit");
 
   programs.git = {
     enable = true;
