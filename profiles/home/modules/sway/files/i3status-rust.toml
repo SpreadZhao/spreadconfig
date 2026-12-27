@@ -62,22 +62,32 @@ critical_fg = "#ff0000"
 [[block]]
 block = "sound"
 device_kind = "sink"
+step_width = 5
+max_vol = 100
 show_volume_when_muted = true
 format = "{$volume.eng(w:1,hide_unit:true)|}$icon"
 [block.theme_overrides]
 idle_fg = "#47a2ed"
 info_fg = "#47a2ed"
 good_fg = "#47a2ed"
+[[block.click]]
+button = "left"
+action = "toggle_mute"
 
 [[block]]
 block = "sound"
 device_kind = "source"
+step_width = 5
+max_vol = 100
 show_volume_when_muted = true
 format = "{$volume.eng(w:1,hide_unit:true)|}$icon"
 [block.theme_overrides]
 idle_fg = "#47a2ed"
 info_fg = "#47a2ed"
 good_fg = "#47a2ed"
+[[block.click]]
+button = "left"
+action = "toggle_mute"
 
 [[block]]
 block = "battery"
