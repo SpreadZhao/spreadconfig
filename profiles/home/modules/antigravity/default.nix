@@ -14,11 +14,16 @@ let
     "supazodiac"
   ];
 
+  settings = pkgs.writeText "antigravity-settings.json" (
+    lib.fileContents (repoRoot + "/${appSource "antigravity" "files/settings.json"}")
+  );
+in
+{
   # auth.NewCLITokenStorage hardcodes useFile = false and queries
   # org.freedesktop.secrets at startup, triggering pass-secret-service GPG prompts.
   # WSL_INTEROP=1 makes shouldBypassKeyring() select file-based token storage, and
   # --gemini_dir isolates application data and personal customizations.
-  profiles = lib.genAttrs profileNames (
+  home.packages = map (
     profile:
     pkgs.writeShellApplication {
       name = "agy-${profile}";
@@ -34,38 +39,7 @@ let
         mainProgram = "agy-${profile}";
       };
     }
-  );
-
-  settings = pkgs.writeText "antigravity-settings.json" (
-    lib.fileContents (repoRoot + "/${appSource "antigravity" "files/settings.json"}")
-  );
-in
-{
-  home.packages = builtins.attrValues profiles;
-
-  systemd.user.services = lib.listToAttrs (
-    map (profile: {
-      name = "antigravity-remote-control-${profile}";
-      value = {
-        Unit = {
-          Description = "Antigravity remote-control daemon (${profile})";
-          After = [ "network.target" ];
-          ConditionFileIsExecutable = "${agentsProfile}/agy/bin/agy";
-          ConditionPathExists = "${config.xdg.dataHome}/antigravity/profiles/${profile}/antigravity-cli/antigravity-oauth-token";
-          StartLimitIntervalSec = 0;
-        };
-        Service = {
-          Type = "simple";
-          ExecStart = "${lib.getExe profiles.${profile}} remote-control serve";
-          Restart = "on-failure";
-          RestartSec = 10;
-          RestartPreventExitStatus = [ 3 ];
-          TimeoutStopSec = 30;
-        };
-        Install.WantedBy = [ "default.target" ];
-      };
-    }) profileNames
-  );
+  ) profileNames;
 
   # Antigravity rewrites settings.json at runtime, so activation seeds each
   # profile only when the file is missing or a symlink, and never overwrites an

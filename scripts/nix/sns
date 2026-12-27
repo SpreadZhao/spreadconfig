@@ -9,9 +9,8 @@ spreadconfig_parse_target switch "$@"
 
 agy_update_servers() {
 	local agents_profile=$1 agy_bin=$2 agy_changed=$3
-	local agy_version profiles_dir profile_dir profile_name service
+	local agy_version profiles_dir profile_dir profile_name
 	local status_output line status mode running_version running_exe active_turns
-	local service_active managed_by_systemd manual_cmd reply
 
 	agy_version=$(awk '$1 == "agy" { print $2 }' "$agents_profile/versions" 2>/dev/null || true)
 	profiles_dir=${XDG_DATA_HOME:-$HOME/.local/share}/antigravity/profiles
@@ -20,13 +19,6 @@ agy_update_servers() {
 	for profile_dir in "$profiles_dir"/*; do
 		[[ -d $profile_dir ]] || continue
 		profile_name=${profile_dir##*/}
-		service="antigravity-remote-control-$profile_name.service"
-
-		service_active=0
-		if command -v systemctl >/dev/null 2>&1 &&
-			systemctl --user is-active --quiet "$service" 2>/dev/null; then
-			service_active=1
-		fi
 
 		status_output=$(WSL_INTEROP=1 ANTIGRAVITY_GEMINI_DIR="$profile_dir" \
 			"$agy_bin" --gemini_dir="$profile_dir" server status 2>/dev/null || true)
@@ -47,16 +39,6 @@ agy_update_servers() {
 		done <<<"$status_output"
 
 		if [[ $status != running ]]; then
-			if ((service_active == 1 && agy_changed == 1)); then
-				if [[ $status == inactive ]]; then
-					echo "sns: agy ($profile_name): restarting $service to ${agy_version:-latest}"
-					if ! systemctl --user try-restart "$service"; then
-						echo "sns: agy ($profile_name): failed to restart $service" >&2
-					fi
-				else
-					echo "sns: agy ($profile_name): server status is '${status:-unknown}'; run 'systemctl --user restart $service' manually" >&2
-				fi
-			fi
 			continue
 		fi
 
@@ -67,62 +49,35 @@ agy_update_servers() {
 			continue
 		fi
 
-		managed_by_systemd=0
-		manual_cmd="agy-$profile_name server restart"
 		if [[ $mode == remote-control ]]; then
-			if ((service_active == 1)); then
-				managed_by_systemd=1
-				manual_cmd="systemctl --user restart $service"
-			else
-				echo "sns: agy ($profile_name): remote-control server is not managed by an active $service; restart it manually" >&2
-				continue
-			fi
+			echo "sns: agy ($profile_name): remote-control server running; restart it manually" >&2
+			continue
 		fi
 
 		if [[ $active_turns == 0 ]]; then
 			echo "sns: agy ($profile_name): restarting ${mode:-shared} server to ${agy_version:-latest}"
-			if ((managed_by_systemd == 1)); then
-				if ! systemctl --user try-restart "$service"; then
-					echo "sns: agy ($profile_name): failed to restart $service" >&2
-				fi
-			else
-				if ! (
-					umask 077
-					WSL_INTEROP=1 ANTIGRAVITY_GEMINI_DIR="$profile_dir" \
-						"$agy_bin" --gemini_dir="$profile_dir" server restart
-				); then
-					echo "sns: agy ($profile_name): server restart failed" >&2
-				fi
-			fi
-			continue
-		fi
-
-		if [[ ! -t 0 ]]; then
-			echo "sns: agy ($profile_name): server has active turns (${active_turns:-unknown}); run '$manual_cmd' manually" >&2
-			continue
-		fi
-
-		if ((managed_by_systemd == 1)); then
-			if ! read -r -p "sns: agy ($profile_name): remote-control server has active turns (${active_turns:-unknown}); restart to ${agy_version:-latest}? [y/N] " reply; then
-				echo
-				reply=
-			fi
-			if [[ $reply =~ ^[Yy]$ ]]; then
-				if ! systemctl --user try-restart "$service"; then
-					echo "sns: agy ($profile_name): failed to restart $service" >&2
-				fi
-			else
-				echo "sns: agy ($profile_name): skipped restart; run '$manual_cmd' when idle"
-			fi
-		else
-			echo "sns: agy ($profile_name): server has active turns (${active_turns:-unknown}); confirm restart to ${agy_version:-latest}"
 			if ! (
 				umask 077
 				WSL_INTEROP=1 ANTIGRAVITY_GEMINI_DIR="$profile_dir" \
 					"$agy_bin" --gemini_dir="$profile_dir" server restart
 			); then
-				echo "sns: agy ($profile_name): server restart skipped or failed" >&2
+				echo "sns: agy ($profile_name): server restart failed" >&2
 			fi
+			continue
+		fi
+
+		if [[ ! -t 0 ]]; then
+			echo "sns: agy ($profile_name): server has active turns (${active_turns:-unknown}); run 'agy-$profile_name server restart' manually" >&2
+			continue
+		fi
+
+		echo "sns: agy ($profile_name): server has active turns (${active_turns:-unknown}); confirm restart to ${agy_version:-latest}"
+		if ! (
+			umask 077
+			WSL_INTEROP=1 ANTIGRAVITY_GEMINI_DIR="$profile_dir" \
+				"$agy_bin" --gemini_dir="$profile_dir" server restart
+		); then
+			echo "sns: agy ($profile_name): server restart skipped or failed" >&2
 		fi
 	done
 }
