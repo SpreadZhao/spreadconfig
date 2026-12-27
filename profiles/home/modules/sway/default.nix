@@ -1,15 +1,14 @@
 {
+  appSource,
   config,
   host,
   lib,
   pkgs,
   projDir,
   repoLink,
-  repoRoot,
   ...
 }:
 let
-  hostConfig = "hosts/${host.name}/home/sway/files/host.conf";
   swayPackage =
     if host.gpu.hasNvidia then
       pkgs.sway.override { extraOptions = [ "--unsupported-gpu" ]; }
@@ -63,28 +62,22 @@ in
   ];
 
   xdg.configFile = {
-    "sway/config".source = repoLink "profiles/home/desktops/sway/files/config";
-    "sway/host.conf".source = repoLink (
-      if builtins.pathExists (repoRoot + "/${hostConfig}") then
-        hostConfig
-      else
-        "profiles/home/desktops/sway/files/host.conf"
-    );
-    "i3status-rust/config.toml".source =
-      repoLink "profiles/home/desktops/sway/files/i3status-rust.toml";
+    "sway/config".source = repoLink (appSource "sway" "files/config");
+    "sway/host.conf".source = repoLink (appSource "sway" "files/host.conf");
+    "i3status-rust/config.toml".source = repoLink (appSource "sway" "files/i3status-rust.toml");
   };
 
   xdg.desktopEntries = {
     lock_policy = {
       name = "Screen Timeout";
       comment = "Choose when the unlocked desktop turns the displays off";
-      exec = "${projDir}/profiles/home/desktops/sway/scripts/lock_policy.sh";
+      exec = "${projDir}/${appSource "sway" "scripts/lock_policy.sh"}";
       type = "Application";
     };
     toggle_monitor = {
       name = "Toggle Monitor";
       comment = "Enable or disable a connected display";
-      exec = "${projDir}/profiles/home/desktops/sway/scripts/toggle_output.sh";
+      exec = "${projDir}/${appSource "sway" "scripts/toggle_output.sh"}";
       type = "Application";
     };
   };

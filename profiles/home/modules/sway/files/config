@@ -12,7 +12,7 @@ set $right l
 set $term footclient
 # Sway starts without DISPLAY when xwayland is disabled; expose xwayland-satellite to launched apps.
 set $menu env DISPLAY=:0 fuzzel
-set $sway_scripts $HOME/workspaces/spreadconfig/profiles/home/desktops/sway/scripts
+set $sway_scripts $HOME/workspaces/spreadconfig/profiles/home/modules/sway/scripts
 
 ### Output and appearance
 output * bg #000000 solid_color

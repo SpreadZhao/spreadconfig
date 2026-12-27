@@ -2,7 +2,7 @@
 set -euo pipefail
 
 script_path=$(readlink -f -- "${BASH_SOURCE[0]}")
-repo_root=${script_path%/profiles/home/desktops/*}
+repo_root=${script_path%/profiles/home/modules/*}
 temporary_image=""
 freeze_pid=""
 

@@ -1,4 +1,4 @@
-{ host, lib, ... }:
+{ lib, ... }:
 
 let
   entries = builtins.readDir ./modules;
@@ -15,10 +15,7 @@ assert lib.assertMsg (
 ) "Duplicate Home Manager file/directory modules: ${lib.concatStringsSep ", " duplicates}";
 {
   # Sort file and directory modules together to preserve import order.
-  imports = [
-    (./desktops + "/${host.profile.desktop}")
-  ]
-  ++ builtins.attrValues (
+  imports = builtins.attrValues (
     builtins.listToAttrs (
       map (name: lib.nameValuePair name (./modules + "/${name}")) fileNames
       ++ map (name: lib.nameValuePair "${name}.nix" (./modules + "/${name}")) directoryNames
