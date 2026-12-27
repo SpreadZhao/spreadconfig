@@ -163,8 +163,8 @@ with matching entries in `host.nix` only when the host needs overrides.
 with 32-bit support.
 
 Add drivers and any PRIME addresses to `nixos/` for the actual hardware. To
-enable kanshi, create `home/kanshi/files/config` with the machine's output
-profiles.
+override Sway output, input or workspace rules, create
+`home/sway/files/host.conf`.
 
 ### Generate the hardware configuration
 

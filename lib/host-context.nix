@@ -22,7 +22,6 @@ let
     home = {
       devices = {
         camera = "/dev/video0";
-        battery = "BAT0";
       };
     };
   } (declaration.profile or { });
@@ -30,7 +29,6 @@ let
 in
 assert require (builtins.isString name && name != "") "name must be nonempty";
 assert require (builtins.elem profile.desktop [
-  "dwl"
   "sway"
 ]) "invalid desktop";
 assert require (builtins.elem declaration.formFactor [

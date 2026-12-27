@@ -210,7 +210,6 @@
         "personal-skills": "personal-skills",
         "sni-watcher": "sni-watcher",
         "sops-nix": "sops-nix",
-        "spreadless": "spreadless",
         "textbridge": "textbridge"
       }
     },
@@ -253,31 +252,6 @@
         "owner": "Mic92",
         "repo": "sops-nix",
         "type": "github"
-      }
-    },
-    "spreadless": {
-      "inputs": {
-        "naw": [
-          "naw"
-        ],
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1798020134,
-        "narHash": "sha256-NhT0BhwnJAC7BT8Jkeh855wkSZbUU9YyZuu/f36IHQ8=",
-        "ref": "refs/heads/main",
-        "rev": "523676878aee45fac2a732303892cf42da37d182",
-        "revCount": 29,
-        "submodules": true,
-        "type": "git",
-        "url": "https://github.com/SpreadZhao/spreadless"
-      },
-      "original": {
-        "submodules": true,
-        "type": "git",
-        "url": "https://github.com/SpreadZhao/spreadless"
       }
     },
     "systems": {

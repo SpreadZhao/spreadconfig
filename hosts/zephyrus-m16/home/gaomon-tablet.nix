@@ -1,5 +1,4 @@
 {
-  host,
   lib,
   pkgs,
   ...
@@ -69,12 +68,4 @@ in
       }) (lib.filterAttrs (_: action: action != null) bindings)
     );
   };
-}
-// lib.optionalAttrs (host.profile.desktop == "dwl") {
-  wayland.windowManager.dwl.tabletRules = [
-    {
-      name = deviceName;
-      output = "DP-3";
-    }
-  ];
 }

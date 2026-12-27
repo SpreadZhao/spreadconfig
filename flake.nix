@@ -44,11 +44,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.naw.follows = "naw";
     };
-    spreadless = {
-      url = "git+https://github.com/SpreadZhao/spreadless?submodules=1";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.naw.follows = "naw";
-    };
     textbridge = {
       url = "github:SpreadZhao/textbridge";
       inputs.nixpkgs.follows = "nixpkgs";
