@@ -109,8 +109,6 @@
         inputs.naw.lib.mkWorkspace {
           systems = [ "x86_64-linux" ];
           links = {
-            ".agents/skills/computer-use" = "${inputs.personal-skills}/skills/computer-use";
-            ".claude/skills/computer-use" = "${inputs.personal-skills}/skills/computer-use";
             ".agents/skills/personal-packages" = "${inputs.personal-skills}/skills/personal-packages";
             ".claude/skills/personal-packages" = "${inputs.personal-skills}/skills/personal-packages";
             "AGENTS.md" = instructions;
