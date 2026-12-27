@@ -1,6 +1,7 @@
 ### Session
 xwayland disable
 seat seat0 xcursor_theme Adwaita 36
+seat seat0 hide_cursor 5000
 exec sway-session --startup
 
 ### Variables
@@ -96,6 +97,7 @@ for_window [shell=".*"] inhibit_idle fullscreen
     bindsym $mod+8 workspace number 8
     bindsym $mod+9 workspace number 9
     bindsym $mod+0 workspace number 10
+    bindsym $mod+Tab workspace back_and_forth
 
     bindsym $mod+Shift+1 move container to workspace number 1
     bindsym $mod+Shift+2 move container to workspace number 2
@@ -148,6 +150,12 @@ bindsym $mod+r mode "resize"
     bindsym --locked XF86AudioMicMute exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle
     bindsym --locked XF86MonBrightnessDown exec brightnessctl --class=backlight set 5%-
     bindsym --locked XF86MonBrightnessUp exec brightnessctl --class=backlight set 5%+
+
+# Laptop gestures and lid
+    bindgesture swipe:3:right workspace prev
+    bindgesture swipe:3:left workspace next
+    bindswitch --reload --locked lid:on output eDP-1 disable
+    bindswitch --locked lid:off output eDP-1 enable, exec "$sway_scripts/toggle_output.sh" --ensure
 
 ### Status Bar
 bar {
