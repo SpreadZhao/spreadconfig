@@ -94,6 +94,23 @@
         (apply #'call-next-method object :data expanded initargs)
         (call-next-method))))
 
+;;; Keybindings
+
+;; `hint-mode' precedes `base-mode' in `web-buffer' keymaps.
+(define-configuration nyxt/mode/hint:hint-mode
+  ((keyscheme-map
+    (handler-bind ((keymaps:override-existing-binding #'muffle-warning))
+      (define-keyscheme-map "hint-mode" (list :import %slot-value%)
+        nyxt/keyscheme:cua
+        '("C-j" nil))))))
+
+(define-configuration base-mode
+  ((keyscheme-map
+    (define-keyscheme-map "base-mode" (list :import %slot-value%)
+      nyxt/keyscheme:cua
+      '("C-j" switch-buffer-next
+        "C-k" switch-buffer-previous)))))
+
 ;;; Renderer
 
 (defmethod cef:add-listener :around
