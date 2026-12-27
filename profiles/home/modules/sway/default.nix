@@ -65,6 +65,7 @@ in
     "sway/config".source = repoLink (appSource "sway" "files/config");
     "sway/host.conf".source = repoLink (appSource "sway" "files/host.conf");
     "i3status-rust/config.toml".source = repoLink (appSource "sway" "files/i3status-rust.toml");
+    "sworkstyle/config.toml".source = repoLink (appSource "sway" "files/sworkstyle.toml");
   };
 
   xdg.desktopEntries = {

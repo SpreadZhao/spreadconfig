@@ -1,0 +1,86 @@
+fallback = '󰣆'
+separator = ' '
+
+[matching]
+# Terminal programs (standalone desktop launches and foot/tmux window titles)
+'nvim' = ''
+foot_nvim = { app_id = '/^(foot|footclient|dropdown-foot|lick-foot)$/', title = '/(?i)^((sudo|doas)\\? )?(n?vim|sudoedit)($|[^a-z0-9_-])|^n(\(foot\)$|\\? .*\(foot\)$)|^se\\? .*\(foot\)$| - n?vim$|^terminal-scrollback$/', value = '' }
+'lf' = '󰉋'
+foot_lf = { app_id = '/^(foot|footclient|dropdown-foot|lick-foot)$/', title = '/(?i)^((sudo|doas)\\? )?lf($|[^a-z0-9_-])|\(lf\)$|^Choose File$/', value = '󰉋' }
+'btop' = '󰨇'
+'nvtop' = '󰨇'
+foot_monitor = { app_id = '/^(foot|footclient|dropdown-foot|lick-foot)$/', title = '/(?i)^((sudo|doas)\\? )?(btop|nvtop|htop)($|[^a-z0-9_-])/', value = '󰨇' }
+'lazygit' = '󰊢'
+foot_lazygit = { app_id = '/^(foot|footclient|dropdown-foot|lick-foot)$/', title = '/(?i)^lazygit($|[^a-z0-9_-])|^lg(\(foot\)$|\\? .*\(foot\)$)/', value = '󰊢' }
+foot_ai = { app_id = '/^(foot|footclient|dropdown-foot|lick-foot)$/', title = '/(?i)^(claude|codex(-[a-z0-9_-]+)?|agy(-[a-z0-9_-]+)?|antigravity)($|[^a-z0-9_-])|^[^a-z0-9_/-]+claude($|[^a-z0-9_-])/', value = '󰚩' }
+'bluetui' = '󰂯'
+foot_bluetui = { app_id = '/^(foot|footclient|dropdown-foot|lick-foot)$/', title = '/(?i)^bluetui($|[^a-z0-9_-])/', value = '󰂯' }
+'gdu' = '󰋊'
+foot_gdu = { app_id = '/^(foot|footclient|dropdown-foot|lick-foot)$/', title = '/(?i)^((sudo|doas)\\? )?gdu($|[^a-z0-9_-])/', value = '󰋊' }
+foot_ssh = { app_id = '/^(foot|footclient|dropdown-foot|lick-foot)$/', title = '/(?i)^ssh($|[^a-z0-9_-])/', value = '󰣀' }
+foot_nix = { app_id = '/^(foot|footclient|dropdown-foot|lick-foot)$/', title = '/(?i)^nix-tree($|[^a-z0-9_-])/', value = '' }
+foot_docs = { app_id = '/^(foot|footclient|dropdown-foot|lick-foot)$/', title = '/(?i)^(man|tldr|glow)($|[^a-z0-9_-])/', value = '󱓷' }
+foot_tmux = { app_id = '/^(foot|footclient|dropdown-foot|lick-foot)$/', title = '/(?i)^tmux($|[^a-z0-9_-])/', value = '' }
+
+# Terminal fallback
+'footclient' = '󰆍'
+'foot' = '󰆍'
+'dropdown-foot' = '󰆍'
+'lick-foot' = '󰆍'
+
+# Browsers
+'chromium-browser' = '󰊯'
+'chromium' = '󰊯'
+'Chromium' = '󰊯'
+'nyxt' = '󰖟'
+'Nyxt' = '󰖟'
+nyxt_title = { app_id = '', title = '/Nyxt/', value = '󰖟' }
+
+# Messaging, mail, and meetings
+'wechat' = '󰘑'
+'WeChatAppEx' = '󰘑'
+'bytedance-feishu' = '󱗆'
+'Feishu' = '󱗆'
+'org.telegram.desktop' = ''
+'TelegramDesktop' = ''
+'Element' = '󰘨'
+'element-desktop' = '󰘨'
+'thunderbird' = ''
+'Thunderbird' = ''
+'wemeetapp' = '󰕧'
+
+# Notes, documents, and drawing
+'obsidian' = ''
+'md.obsidian.Obsidian' = ''
+'org.pwmt.zathura' = '󰈦'
+'zathura' = '󰈦'
+'com.github.xournalpp.xournalpp' = '󰽉'
+'com.github.flxzt.rnote' = '󱦹'
+'libreoffice-writer' = '󰈬'
+'libreoffice-calc' = '󰈛'
+'libreoffice-impress' = '󰈧'
+'libreoffice-startcenter' = '󰈙'
+
+# Media, images, and capture
+'mpv' = '󰐌'
+'swayimg' = '󰋩'
+'swayimg-pin' = '󰋩'
+'com.gabm.satty' = '󱇣'
+'satty' = '󱇣'
+'com.obsproject.Studio' = '󰑋'
+'obs' = '󰑋'
+'bili23-downloader' = '󰇚'
+
+# Games, Android, and tools
+'steam' = '󰓓'
+'Steam' = '󰓓'
+'app.ryujinx.Ryujinx' = '󰟡'
+'Ryujinx' = '󰟡'
+waydroid = { app_id = '/(?i)^waydroid/', value = '󰀲' }
+'scrcpy' = '󰄡'
+'clash-verge' = '󰖂'
+
+# Title fallbacks (kept last so exact app_id rules match first)
+'/飞书|Feishu|Lark/' = '󱗆'
+'/腾讯会议|Wemeet/' = '󰕧'
+'/Bili23/' = '󰇚'
