@@ -35,6 +35,17 @@
     (push "--enable-wayland-ime" (cef:launch-options interface))
     (push "--wayland-text-input-version=3" (cef:launch-options interface))))
 
+(defparameter *audio-indicator-dir*
+  (uiop:subpathname (uiop:pathname-directory-pathname *load-truename*)
+                    "audio-indicator/"))
+
+(defparameter *audio-monitor-script*
+  (uiop:read-file-string (merge-pathnames "monitor.js" *audio-indicator-dir*)))
+
+(define-configuration nyxt/renderer/cef:cef-browser
+  ((nyxt/renderer/cef:web-extension-paths
+    (cons *audio-indicator-dir* %slot-value%))))
+
 (define-configuration browser
   ((search-engines
     (cons (make-instance 'search-engine
@@ -205,8 +216,14 @@
 
 (defvar *page-context-links* (make-hash-table :weakness :key :synchronized t))
 (defvar *page-context-menu-links* (make-hash-table :weakness :key :synchronized t))
+(defvar *tab-audio-frames* (make-hash-table :weakness :key :synchronized t))
+(defvar *tab-muted* (make-hash-table :weakness :key :synchronized t))
+(defvar *tab-audio-lock* (bt:make-lock "nyxt-tab-audio"))
+(defvar *tab-panel-refresh-lock* (bt:make-lock "nyxt-tab-panel-refresh"))
 
-;; cl-cef omits DOM targets from `:context-menu', so pages relay element URLs via `:hover'.
+(declaim (ftype (function (t t) t) update-tab-audio))
+
+;; cl-cef omits DOM targets from `:context-menu' and has no audio event, so pages relay both via `:hover'.
 (defmethod cef:add-listener :around
     ((buffer web-buffer) (event (eql :hover)) callback &key once-p)
   (if (panel-buffer-p buffer)
@@ -214,11 +231,14 @@
       (call-next-method buffer event
                         (lambda (view data)
                           (let ((url (cdr (assoc :url data))))
-                            (if (and (stringp url) (uiop:string-prefix-p "!ctx:" url))
-                                (let ((link (subseq url 5)))
-                                  (setf (gethash view *page-context-links*)
-                                        (and (plusp (length link)) link)))
-                                (funcall callback view data))))
+                            (cond
+                              ((and (stringp url) (uiop:string-prefix-p "!ctx:" url))
+                               (let ((link (subseq url 5)))
+                                 (setf (gethash view *page-context-links*)
+                                       (and (plusp (length link)) link))))
+                              ((and (stringp url) (uiop:string-prefix-p "!audio:" url))
+                               (update-tab-audio view (subseq url 7)))
+                              (t (funcall callback view data)))))
                         :once-p once-p)))
 
 (defun populate-page-context-menu (buffer)
@@ -295,6 +315,8 @@
         }, true);
       })();"
      :run-at :document-start)
+    ;; Fallback for `file://' views where unpacked Chromium content scripts do not run by default.
+    (cef:add-user-script (cef:web-contents buffer) *audio-monitor-script* :run-at :document-start)
     (cef:add-listener buffer :context-menu
                       (lambda (view data)
                         (declare (ignore data))
@@ -408,6 +430,24 @@
 ;; Cache each buffer's PNG so tab switches don't fetch the icon again.
 (defvar *tab-icons* (make-hash-table :weakness :key :synchronized t))
 
+(defparameter *audio-playing-svg*
+  "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2.5 6h2.8l3.2-2.7v9.4L5.3 10H2.5z\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M11 5.6a3.4 3.4 0 0 1 0 4.8\"/><path d=\"M13 3.7a6 6 0 0 1 0 8.6\"/></svg>")
+
+(defparameter *audio-muted-svg*
+  "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2.5 6h2.8l3.2-2.7v9.4L5.3 10H2.5z\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M10.8 5.8l3.4 4.4M14.2 5.8l-3.4 4.4\"/></svg>")
+
+(defun tab-audio-playing-p (buffer)
+  (let ((frames (gethash buffer *tab-audio-frames*)))
+    (and frames (plusp (hash-table-count frames)))))
+
+(defun tab-muted-p (buffer)
+  (not (null (gethash buffer *tab-muted*))))
+
+(defun tab-audio-state (buffer)
+  (cond
+    ((tab-muted-p buffer) :muted)
+    ((tab-audio-playing-p buffer) :playing)))
+
 (defun fetch-tab-icon (page)
   (let ((src (ffi-buffer-evaluate-javascript
               page
@@ -432,21 +472,66 @@
     (when (and (stringp src) (uiop:string-prefix-p "data:image/png;base64," src))
       src)))
 
+(defun refresh-tab-panels ()
+  (bt:with-lock-held (*tab-panel-refresh-lock*)
+    (dolist (window (window-list))
+      (alexandria:when-let* ((panel (tab-panel window))
+                             (mode (find-mode panel 'nyxt/mode/buffer-listing:buffer-listing-mode)))
+        (nyxt/mode/buffer-listing::render-buffers mode))
+      (alexandria:when-let ((status (status-buffer window)))
+        (when (show-tabs-p status)
+          (nyxt::update-status-tabs status))))))
+
 ;; Use `:before' and `buffer-loaded-hook' so Nyxt 5.3's `:after' snapshot methods stay intact.
 (defmethod on-signal-load-started :before ((page web-buffer) url)
   (declare (ignore url))
   (remhash page *tab-icons*)
   (remhash page *page-context-links*)
-  (remhash page *page-context-menu-links*))
+  (remhash page *page-context-menu-links*)
+  (when (bt:with-lock-held (*tab-audio-lock*)
+          (let ((prev (tab-audio-state page)))
+            (remhash page *tab-audio-frames*)
+            (not (eq prev (tab-audio-state page)))))
+    (run-thread "tab-audio-refresh" (refresh-tab-panels))))
 
-(defun refresh-tab-panels ()
-  (dolist (window (window-list))
-    (alexandria:when-let* ((panel (tab-panel window))
-                           (mode (find-mode panel 'nyxt/mode/buffer-listing:buffer-listing-mode)))
-      (nyxt/mode/buffer-listing::render-buffers mode))
-    (alexandria:when-let ((status (status-buffer window)))
-      (when (show-tabs-p status)
-        (nyxt::update-status-tabs status)))))
+(defun update-tab-audio (buffer payload)
+  (let* ((sep (position #\: payload))
+         (state (and sep (subseq payload 0 sep)))
+         (frame-id (and sep (subseq payload (1+ sep)))))
+    (when (and frame-id (plusp (length frame-id))
+               (or (string= state "1") (string= state "0")))
+      (when (bt:with-lock-held (*tab-audio-lock*)
+              (unless (dead-buffer-p buffer)
+                (let ((prev (tab-audio-state buffer)))
+                  (if (string= state "1")
+                      (let ((frames (or (gethash buffer *tab-audio-frames*)
+                                        (setf (gethash buffer *tab-audio-frames*)
+                                              (make-hash-table :test #'equal :synchronized t)))))
+                        (setf (gethash frame-id frames) t))
+                      (alexandria:when-let ((frames (gethash buffer *tab-audio-frames*)))
+                        (remhash frame-id frames)
+                        (when (zerop (hash-table-count frames))
+                          (remhash buffer *tab-audio-frames*))))
+                  (not (eq prev (tab-audio-state buffer))))))
+        (run-thread "tab-audio-refresh" (refresh-tab-panels))))))
+
+(defmethod (setf ffi-buffer-sound-enabled-p) :after (value (buffer web-buffer))
+  (when (and (not (panel-buffer-p buffer)) (cef:web-contents buffer))
+    (when (bt:with-lock-held (*tab-audio-lock*)
+            (let ((prev (tab-audio-state buffer)))
+              (if value
+                  (remhash buffer *tab-muted*)
+                  (setf (gethash buffer *tab-muted*) t))
+              (not (eq prev (tab-audio-state buffer)))))
+      (run-thread "tab-mute-refresh" (refresh-tab-panels)))))
+
+(defun toggle-tab-mute (buffer)
+  (when (and (not (dead-buffer-p buffer)) (cef:web-contents buffer))
+    (if (tab-muted-p buffer)
+        (if (find-mode buffer 'nyxt/mode/no-sound:no-sound-mode)
+            (disable-modes* 'nyxt/mode/no-sound:no-sound-mode buffer)
+            (setf (ffi-buffer-sound-enabled-p buffer) t))
+        (setf (ffi-buffer-sound-enabled-p buffer) nil))))
 
 (defun update-tab-icon (page)
   (let ((url (url page)))
@@ -471,7 +556,10 @@
            (key (user-interface:item-key listing))
            (row (user-interface:template listing)))
       (setf (user-interface:item-key listing)
-            (lambda (page) (cons (gethash page *tab-icons*) (funcall key page)))
+            (lambda (page)
+              (list* (gethash page *tab-icons*)
+                     (tab-audio-state page)
+                     (funcall key page)))
             (user-interface:template listing)
             (lambda (page)
               (let ((li (funcall row page)))
@@ -481,6 +569,22 @@
                   (push (make-instance 'user-interface:element :tag :img
                                        :attributes (list :src src :alt "" :draggable "false"))
                         (user-interface:children (first (user-interface:children li)))))
+                (alexandria:when-let ((audio-state (tab-audio-state page)))
+                  (let* ((muted-p (eq audio-state :muted))
+                         (label (if muted-p "Unmute tab" "Mute tab")))
+                    (push (make-instance
+                           'user-interface:element
+                           :tag :button
+                           :html-class (if muted-p "audio muted" "audio playing")
+                           :title label
+                           :action (format nil "fetch('~a', {mode: 'no-cors'});"
+                                           (quri:render-uri
+                                            (lisp-url :buffer (buffer mode)
+                                                      :id (format nil "toggle-mute-~d" (id page))
+                                                      :callback (lambda () (toggle-tab-mute page)))))
+                           :attributes (list :type "button" :aria-label label)
+                           :raw (if muted-p *audio-muted-svg* *audio-playing-svg*))
+                          (user-interface:children li))))
                 li)))
       (nyxt/mode/buffer-listing::render-buffers mode))))
 
@@ -491,6 +595,13 @@
       display: none !important;
     }
     body ul.list button.close { display: none; }
+    body ul.list button.audio {
+      position: absolute; z-index: 1; top: 0; left: var(--grip-width);
+      display: flex; align-items: center; justify-content: center;
+      width: 16px; height: var(--row-height); margin: 0; padding: 0; border: none;
+      appearance: none; background-color: transparent; cursor: pointer;
+    }
+    body ul.list button.audio svg { width: 16px; height: 16px; display: block; }
     @media (min-width: 80px) {
       body ul.list button.close {
         display: flex; top: 0; right: var(--grip-width);
@@ -514,6 +625,9 @@
       display: flex; align-items: center; gap: 4px; overflow: hidden;
       padding: 0 var(--grip-width); user-select: none;
     }
+    body ul.list > li:has(> button.audio) > a {
+      padding-left: calc(var(--grip-width) + 20px);
+    }
     ul.list a img { width: 16px; height: 16px; flex: none; object-fit: contain; }
     #tab-resizer {
       position: fixed; inset: 0 0 0 auto; width: var(--grip-width); z-index: 2;
@@ -525,6 +639,11 @@
      `("body ul.list > li.current > a, body ul.list > li:hover > a"
        :background-color ,theme:secondary-color :color ,theme:on-secondary-color
        :backdrop-filter "none" :-webkit-backdrop-filter "none")
+     `("body ul.list button.audio.playing" :color ,theme:action-color)
+     `("body ul.list button.audio.muted" :color ,theme:warning-color)
+     `("body ul.list button.audio:hover" :background-color ,theme:background-color)
+     `("body ul.list button.audio:focus-visible"
+       :outline ,(str:concat "2px solid " theme:primary-color) :outline-offset "-2px")
      `("#tab-resizer:hover, #tab-resizer:active" :background ,theme:primary-color))))
 
 (defun position-tab-resizer (panel)
@@ -598,6 +717,8 @@
                (incf next-id)))
         (when (plusp (hash-table-count nyxt/renderer/cef::*context-menu-commands-by-id*))
           (cef:menu-add-separator))
+        (when (cef:web-contents target)
+          (add (if (tab-muted-p target) "Unmute Tab" "Mute Tab") :toggle-mute))
         (add "Close Tab" :close)
         (when (cdr (member target tabs))
           (add "Close Tabs Below" :close-below))
@@ -615,6 +736,7 @@
       (run-thread "tab-context-menu"
         (unless (dead-buffer-p target)
           (ecase action
+            (:toggle-mute (toggle-tab-mute target))
             (:close (ffi-buffer-delete target))
             (:close-below
              (delete-tab-buffers target (cdr (member target (reverse (buffer-list)))) (window panel)))
@@ -660,7 +782,7 @@
            }, 32);
          };
          document.addEventListener('dblclick', e => {
-           if (e.target.closest?.('button.close')) return;
+           if (e.target.closest?.('button.close, button.audio')) return;
            e.target.closest?.('ul.list > li')?.querySelector('button.close')?.click();
          });
          let lastTab = null;
@@ -762,7 +884,9 @@
 (defun initialize-lazy-buffer (buffer)
   (when (and (not (dead-buffer-p buffer))
              (remhash buffer *lazy-buffers*))
-    (ffi-buffer-initialize-foreign-object buffer)))
+    (prog1 (ffi-buffer-initialize-foreign-object buffer)
+      (when (find-mode buffer 'nyxt/mode/no-sound:no-sound-mode)
+        (setf (ffi-buffer-sound-enabled-p buffer) nil)))))
 
 ;; CEF's `ffi-buffer-initialize-foreign-object' loads the buffer URL on view creation.
 (defmethod ffi-buffer-initialize-foreign-object :around ((buffer web-buffer))
@@ -836,6 +960,16 @@
 
 (defmethod ffi-buffer-delete :after ((buffer web-buffer))
   (remhash buffer *lazy-buffers*)
+  (bt:with-lock-held (*tab-audio-lock*)
+    (remhash buffer *tab-audio-frames*)
+    (remhash buffer *tab-muted*))
+  (when *browser*
+    (let ((mute-key (format nil "toggle-mute-~d" (id buffer))))
+      (dolist (window (window-list))
+        (alexandria:when-let* ((panel (tab-panel window))
+                               (callbacks (nyxt::lisp-url-callbacks panel)))
+          (serapeum:synchronized (callbacks)
+            (remhash mute-key callbacks))))))
   (when (eq buffer *last-active-buffer*)
     (setf *last-active-buffer* nil))
   (unless (or (panel-buffer-p buffer) (nosave-buffer-p buffer))
