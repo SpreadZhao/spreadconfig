@@ -109,7 +109,8 @@
     (define-keyscheme-map "base-mode" (list :import %slot-value%)
       nyxt/keyscheme:cua
       '("C-j" switch-buffer-next
-        "C-k" switch-buffer-previous)))))
+        "C-k" switch-buffer-previous
+        "C-e" reorder-buffers)))))
 
 ;;; Renderer
 
@@ -438,6 +439,15 @@
   (remhash page *page-context-links*)
   (remhash page *page-context-menu-links*))
 
+(defun refresh-tab-panels ()
+  (dolist (window (window-list))
+    (alexandria:when-let* ((panel (tab-panel window))
+                           (mode (find-mode panel 'nyxt/mode/buffer-listing:buffer-listing-mode)))
+      (nyxt/mode/buffer-listing::render-buffers mode))
+    (alexandria:when-let ((status (status-buffer window)))
+      (when (show-tabs-p status)
+        (nyxt::update-status-tabs status)))))
+
 (defun update-tab-icon (page)
   (let ((url (url page)))
     (when (and (not (panel-buffer-p page))
@@ -450,10 +460,7 @@
                      (typep current-url 'quri:uri)
                      (quri:uri-equal url current-url))
             (setf (gethash page *tab-icons*) src)
-            (dolist (window (window-list))
-              (alexandria:when-let* ((panel (tab-panel window))
-                                     (mode (find-mode panel 'nyxt/mode/buffer-listing:buffer-listing-mode)))
-                (nyxt/mode/buffer-listing::render-buffers mode)))))))))
+            (refresh-tab-panels)))))))
 
 (define-configuration web-buffer
   ((buffer-loaded-hook (hooks:add-hook %slot-value% 'update-tab-icon))))
@@ -843,3 +850,268 @@
 (define-configuration browser
   ((before-exit-hook (hooks:add-hook %slot-value% 'save-session-on-exit))
    (after-startup-hook (hooks:add-hook %slot-value% 'restore-session))))
+
+;;; Tab reorder
+
+(defvar *buffer-order* (make-hash-table :weakness :key :synchronized t))
+(defvar *base-buffer-list* #'buffer-list)
+(defvar *reorder-lock* (bt:make-lock "nyxt-reorder"))
+(defvar *reorder-active-p* nil)
+
+;; `nyxt' is package-locked; `buffer-list' drives tab order across panels, switching, and sessions.
+(sb-ext:without-package-locks
+  (setf (fdefinition 'buffer-list)
+        (lambda ()
+          (let ((buffers (funcall *base-buffer-list*))
+                (order *buffer-order*))
+            (if (plusp (hash-table-count order))
+                (stable-sort (copy-list buffers)
+                             (lambda (a b)
+                               (let ((ra (gethash a order))
+                                     (rb (gethash b order)))
+                                 (cond
+                                   ((and ra rb) (> ra rb))
+                                   ((and (null ra) (null rb)) (> (id a) (id b)))
+                                   (t (null ra))))))
+                buffers)))))
+
+(defun whitespace-char-p (char)
+  (member char '(#\Space #\Tab #\Return)))
+
+(defun char-display-width (char)
+  (let ((code (char-code char)))
+    (if (or (<= #x1100 code #x115F)
+            (<= #x2E80 code #x303E)
+            (<= #x3041 code #x33FF)
+            (<= #x3400 code #x4DBF)
+            (<= #x4E00 code #xA4CF)
+            (<= #xAC00 code #xD7A3)
+            (<= #xF900 code #xFAFF)
+            (<= #xFE10 code #xFE6F)
+            (<= #xFF00 code #xFF60)
+            (<= #xFFE0 code #xFFE6)
+            (<= #x1F300 code #x1FAFF)
+            (<= #x20000 code #x2FFFD)
+            (<= #x30000 code #x3FFFD))
+        2
+        1)))
+
+(defun fit-display-width (text width)
+  (let ((clean (str:collapse-whitespaces (str:trim (or text ""))))
+        (total 0))
+    (loop for ch across clean do (incf total (char-display-width ch)))
+    (if (<= total width)
+        (str:concat clean (make-string (- width total) :initial-element #\Space))
+        (let ((used 0))
+          (with-output-to-string (out)
+            (loop for ch across clean
+                  for w = (char-display-width ch)
+                  while (<= (+ used w) (1- width))
+                  do (write-char ch out)
+                     (incf used w))
+            (write-char #\Horizontal_Ellipsis out)
+            (incf used)
+            (when (< used width)
+              (write-string (make-string (- width used) :initial-element #\Space) out)))))))
+
+(defun reorder-buffer-url-string (buffer)
+  (let* ((uri (url buffer))
+         (raw (if (typep uri 'quri:uri)
+                  (quri:render-uri uri)
+                  (if uri (princ-to-string uri) ""))))
+    (if (str:emptyp raw)
+        "about:blank"
+        (with-output-to-string (out)
+          (loop for ch across raw
+                do (case ch
+                     (#\Space (write-string "%20" out))
+                     (#\Tab (write-string "%09" out))
+                     (#\Return (write-string "%0D" out))
+                     (#\Newline (write-string "%0A" out))
+                     (otherwise (write-char ch out))))))))
+
+(defun format-reorder-lines (tabs active snapshot)
+  (let ((id-width (1+ (reduce #'max tabs
+                              :key (lambda (buf) (length (princ-to-string (id buf))))
+                              :initial-value 1))))
+    (with-output-to-string (out)
+      (format out "# Reorder, delete, or edit URLs; add a URL line to open a tab. :wq apply, :cq cancel.~%")
+      (dolist (buf tabs)
+        (let ((id-col (format nil "~d~:[~;*~]" (id buf) (eq buf active))))
+          (format out "~va  ~a  ~a~%"
+                  id-width id-col
+                  (fit-display-width (title buf) 36)
+                  (cdr (gethash (id buf) snapshot))))))))
+
+(defun parse-buffer-id-token (token)
+  (let ((digits (if (and (> (length token) 1)
+                         (char= (char token (1- (length token))) #\*))
+                    (subseq token 0 (1- (length token)))
+                    token)))
+    (when (and (plusp (length digits))
+               (every #'digit-char-p digits))
+      (parse-integer digits))))
+
+(defun parse-reorder-url (raw)
+  (let ((trimmed (str:trim raw)))
+    (when (plusp (length trimmed))
+      (let ((uri (ignore-errors (url trimmed))))
+        (cond
+          ((and (not (uiop:string-prefix-p "//" trimmed))
+                (or (uiop:string-prefix-p "/" trimmed)
+                    (uiop:string-prefix-p "~/" trimmed)))
+           (quri:make-uri-file
+            :path (expand-home-path (or (and uri (quri:uri-path uri)) trimmed))
+            :query (and uri (quri:uri-query uri))
+            :fragment (and uri (quri:uri-fragment uri))))
+          ((and uri (quri:uri-scheme uri)
+                (valid-url-p trimmed :check-tld-p nil))
+           uri)
+          ((not (search "://" trimmed))
+           (let* ((https (str:concat "https://" trimmed))
+                  (https-uri (and (valid-url-p https)
+                                  (ignore-errors (url https)))))
+             (when (and https-uri (null (quri:uri-userinfo https-uri)))
+               https-uri))))))))
+
+(defun parse-reorder-text (text snapshot)
+  (let ((actions nil)
+        (seen-ids (make-hash-table)))
+    (flet ((parse-url-or-abort (raw line-no)
+             (or (parse-reorder-url raw)
+                 (return-from parse-reorder-text
+                   (values nil (format nil "Line ~d: invalid URL ~s." line-no raw))))))
+      (loop for raw-line in (str:lines text)
+            for line-no from 1
+            for line = (str:trim raw-line)
+            unless (or (str:emptyp line) (char= (char line 0) #\#))
+              do (let* ((sep (position-if #'whitespace-char-p line))
+                        (tok1 (if sep (subseq line 0 sep) line))
+                        (rest (if sep (str:trim (subseq line sep)) ""))
+                        (id (parse-buffer-id-token tok1)))
+                   (cond
+                     (id
+                      (let ((entry (gethash id snapshot)))
+                        (unless entry
+                          (return-from parse-reorder-text
+                            (values nil (format nil "Line ~d: unknown buffer ID ~d." line-no id))))
+                        (when (str:emptyp rest)
+                          (return-from parse-reorder-text
+                            (values nil (format nil "Line ~d: missing URL for buffer ~d." line-no id))))
+                        (let* ((last-ws (position-if #'whitespace-char-p rest :from-end t))
+                               (url-str (if last-ws (subseq rest (1+ last-ws)) rest)))
+                          (if (gethash id seen-ids)
+                              (push (list :open (parse-url-or-abort url-str line-no)) actions)
+                              (progn
+                                (setf (gethash id seen-ids) t)
+                                (push (list :keep (car entry)
+                                            (unless (string= url-str (cdr entry))
+                                              (parse-url-or-abort url-str line-no)))
+                                      actions))))))
+                     ((not (str:emptyp rest))
+                      (return-from parse-reorder-text
+                        (values nil (format nil "Line ~d: invalid buffer ID ~s." line-no tok1))))
+                     (t
+                      (push (list :open (parse-url-or-abort tok1 line-no)) actions))))))
+    (if actions
+        (values (nreverse actions) nil)
+        (values nil "Tab reorder canceled: buffer list is empty."))))
+
+(defun apply-reorder-actions (actions snapshot window)
+  (let ((kept (make-hash-table))
+        (ordered nil)
+        (edited 0)
+        (opened 0))
+    (dolist (action actions)
+      (ecase (first action)
+        (:keep
+         (destructuring-bind (kind buf new-uri) action
+           (declare (ignore kind))
+           (unless (dead-buffer-p buf)
+             (setf (gethash buf kept) t)
+             (push buf ordered)
+             (when new-uri
+               (incf edited)
+               (if (gethash buf *lazy-buffers*)
+                   (progn
+                     (remhash buf *tab-icons*)
+                     (setf (url buf) new-uri
+                           (title buf) ""))
+                   (ffi-buffer-load buf new-uri))))))
+        (:open
+         (alexandria:when-let ((buf (ignore-errors (make-buffer :url (second action)))))
+           (incf opened)
+           (push buf ordered)))))
+    (setf ordered (nreverse ordered))
+    (unless ordered
+      (echo "Tab reorder canceled: no live buffers remain.")
+      (return-from apply-reorder-actions))
+    (let ((to-delete nil)
+          (new-order (make-hash-table :weakness :key :synchronized t)))
+      (maphash (lambda (id entry)
+                 (declare (ignore id))
+                 (let ((buf (car entry)))
+                   (unless (or (dead-buffer-p buf) (gethash buf kept))
+                     (push buf to-delete))))
+               snapshot)
+      (loop for buf in ordered
+            for rank from 1
+            do (setf (gethash buf new-order) rank))
+      (setf *buffer-order* new-order)
+      (delete-tab-buffers (or (find-if-not #'window ordered) (first ordered))
+                          to-delete window)
+      (refresh-tab-panels)
+      (maybe-save-session)
+      (echo "Tabs updated (~d kept, ~d opened, ~d edited, ~d closed)."
+            (hash-table-count kept) opened edited (length to-delete)))))
+
+(define-command-global reorder-buffers ()
+  "Edit buffers in Neovim to reorder, close, open, or change URLs."
+  (let* ((tabs (reverse (buffer-list)))
+         (window (current-window))
+         (active (and window (buffer window))))
+    (unless tabs
+      (echo "No buffers to reorder.")
+      (return-from reorder-buffers))
+    (let ((snapshot (make-hash-table))
+          (active-line (alexandria:when-let ((pos (position active tabs)))
+                         (+ pos 2))))
+      (dolist (buf tabs)
+        (setf (gethash (id buf) snapshot)
+              (cons buf (reorder-buffer-url-string buf))))
+      (let ((initial (format-reorder-lines tabs active snapshot)))
+        (unless (bt:with-lock-held (*reorder-lock*)
+                  (unless *reorder-active-p*
+                    (setf *reorder-active-p* t)))
+          (echo "Tab reorder already in progress.")
+          (return-from reorder-buffers))
+        (run-thread "reorder-buffers"
+          (unwind-protect
+               (handler-case
+                   (uiop:with-temporary-file (:stream out :pathname path
+                                              :prefix "nyxt-tabs-" :type "tabs"
+                                              :external-format :utf-8)
+                     (write-string initial out)
+                     :close-stream
+                     (let ((exit-code
+                             (nth-value 2
+                               (uiop:run-program
+                                (append (list "footclient" "-a" "lick-foot" "--"
+                                              "nvim" "-n" "-c" "setlocal nowrap")
+                                        (when active-line
+                                          (list (format nil "+~d" active-line) "-c" "normal! zz"))
+                                        (list "--" (uiop:native-namestring path)))
+                                :ignore-error-status t))))
+                       (if (not (eql exit-code 0))
+                           (echo "Tab reorder canceled.")
+                           (let ((edited (uiop:read-file-string path :external-format :utf-8)))
+                             (unless (string= edited initial)
+                               (multiple-value-bind (actions err)
+                                   (parse-reorder-text edited snapshot)
+                                 (if err
+                                     (echo "~a" err)
+                                     (apply-reorder-actions actions snapshot window))))))))
+                 (error (e)
+                   (echo "Tab reorder failed: ~a" e)))
+            (bt:with-lock-held (*reorder-lock*)
+              (setf *reorder-active-p* nil))))))))
