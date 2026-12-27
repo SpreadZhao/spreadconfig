@@ -95,7 +95,7 @@ let
 in
 {
   xdg = {
-    desktopEntries.nvim = {
+    desktopEntries."org.neovim.nvim" = {
       name = "Neovim wrapper";
       genericName = "Text Editor";
       comment = "Edit text files";
@@ -116,6 +116,6 @@ in
       };
     };
 
-    mimeApps.defaultApplications = lib.genAttrs editorMimeTypes (_: "nvim.desktop");
+    mimeApps.defaultApplications = lib.genAttrs editorMimeTypes (_: "org.neovim.nvim.desktop");
   };
 }
