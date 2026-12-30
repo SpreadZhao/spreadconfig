@@ -106,9 +106,15 @@ critical_fg = "#ff0000"
 
 [[block]]
 block = "time"
-interval = 10
-format = "$timestamp.datetime(f:'%H:%M')"
+interval = 1
+format = [
+    "$timestamp.datetime(f:'%H:%M')",
+    "$timestamp.datetime(f:'%Y-%m-%d %a %H:%M:%S')",
+]
 [block.theme_overrides]
 idle_fg = "#6a9955"
 info_fg = "#6a9955"
 good_fg = "#6a9955"
+[[block.click]]
+button = "left"
+action = "next_format"
