@@ -217,7 +217,6 @@
 (defvar *page-context-links* (make-hash-table :weakness :key :synchronized t))
 (defvar *page-context-menu-links* (make-hash-table :weakness :key :synchronized t))
 (defvar *tab-audio-frames* (make-hash-table :weakness :key :synchronized t))
-(defvar *tab-muted* (make-hash-table :weakness :key :synchronized t))
 (defvar *tab-audio-lock* (bt:make-lock "nyxt-tab-audio"))
 (defvar *tab-panel-refresh-lock* (bt:make-lock "nyxt-tab-panel-refresh"))
 
@@ -419,7 +418,7 @@
       (setf (visible-p panel) (not (visible-p panel)))
       (nyxt::apply-panel-geometry panel))
     (set-default-tab-panel-width
-     window (nyxt/mode/buffer-listing:add-buffer-listing-panel window))))
+     window (nyxt/mode/buffer-listing:toggle-buffer-listing-panel window t))))
 
 (defmethod format-status-buttons :before ((status status-buffer))
   (spinneret:with-html
@@ -441,7 +440,7 @@
     (and frames (plusp (hash-table-count frames)))))
 
 (defun tab-muted-p (buffer)
-  (not (null (gethash buffer *tab-muted*))))
+  (find-mode buffer 'nyxt/mode/no-sound:no-sound-mode))
 
 (defun tab-audio-state (buffer)
   (cond
@@ -515,23 +514,13 @@
                   (not (eq prev (tab-audio-state buffer))))))
         (run-thread "tab-audio-refresh" (refresh-tab-panels))))))
 
-(defmethod (setf ffi-buffer-sound-enabled-p) :after (value (buffer web-buffer))
-  (when (and (not (panel-buffer-p buffer)) (cef:web-contents buffer))
-    (when (bt:with-lock-held (*tab-audio-lock*)
-            (let ((prev (tab-audio-state buffer)))
-              (if value
-                  (remhash buffer *tab-muted*)
-                  (setf (gethash buffer *tab-muted*) t))
-              (not (eq prev (tab-audio-state buffer)))))
-      (run-thread "tab-mute-refresh" (refresh-tab-panels)))))
+(defun refresh-tab-mute (mode)
+  (when (typep mode 'nyxt/mode/no-sound:no-sound-mode)
+    (run-thread "tab-mute-refresh" (refresh-tab-panels))))
 
 (defun toggle-tab-mute (buffer)
   (when (and (not (dead-buffer-p buffer)) (cef:web-contents buffer))
-    (if (tab-muted-p buffer)
-        (if (find-mode buffer 'nyxt/mode/no-sound:no-sound-mode)
-            (disable-modes* 'nyxt/mode/no-sound:no-sound-mode buffer)
-            (setf (ffi-buffer-sound-enabled-p buffer) t))
-        (setf (ffi-buffer-sound-enabled-p buffer) nil))))
+    (nyxt/mode/no-sound:no-sound-mode buffer)))
 
 (defun update-tab-icon (page)
   (let ((url (url page)))
@@ -548,7 +537,33 @@
             (refresh-tab-panels)))))))
 
 (define-configuration web-buffer
-  ((buffer-loaded-hook (hooks:add-hook %slot-value% 'update-tab-icon))))
+  ((buffer-loaded-hook (hooks:add-hook %slot-value% 'update-tab-icon))
+   (enable-mode-hook (hooks:add-hook %slot-value% 'refresh-tab-mute))
+   (disable-mode-hook (hooks:add-hook %slot-value% 'refresh-tab-mute))))
+
+(defun decorate-tab-row (li page panel)
+  (setf (user-interface:attributes li)
+        (list* :data-buffer-id (id page) (user-interface:attributes li)))
+  (let ((src (gethash page *tab-icons*))
+        (state (tab-audio-state page)))
+    (when (or src state)
+      (setf (user-interface:raw li)
+            (spinneret:with-html-string
+              (:raw (user-interface:raw li))
+              (when src
+                (:img :src src :alt "" :draggable "false"))
+              (when state
+                (let* ((muted-p (eq state :muted))
+                       (label (if muted-p "Unmute tab" "Mute tab"))
+                       (url (lisp-url :buffer panel
+                                      :id (format nil "toggle-mute-~d" (id page))
+                                      :callback (lambda () (toggle-tab-mute page)))))
+                  (:button :type "button" :class (if muted-p "audio muted" "audio playing")
+                           :title label :aria-label label
+                           :onclick (format nil "fetch('~a', {mode: 'no-cors'});"
+                                            (quri:render-uri url))
+                    (:raw (if muted-p *audio-muted-svg* *audio-playing-svg*)))))))))
+  li)
 
 (defmethod enable :after ((mode nyxt/mode/buffer-listing:buffer-listing-mode) &key)
   (when (nyxt/mode/buffer-listing:buffer-listing-panel-p (buffer mode))
@@ -562,30 +577,7 @@
                      (funcall key page)))
             (user-interface:template listing)
             (lambda (page)
-              (let ((li (funcall row page)))
-                (setf (user-interface:attributes li)
-                      (list* :data-buffer-id (id page) (user-interface:attributes li)))
-                (alexandria:when-let ((src (gethash page *tab-icons*)))
-                  (push (make-instance 'user-interface:element :tag :img
-                                       :attributes (list :src src :alt "" :draggable "false"))
-                        (user-interface:children (first (user-interface:children li)))))
-                (alexandria:when-let ((audio-state (tab-audio-state page)))
-                  (let* ((muted-p (eq audio-state :muted))
-                         (label (if muted-p "Unmute tab" "Mute tab")))
-                    (push (make-instance
-                           'user-interface:element
-                           :tag :button
-                           :html-class (if muted-p "audio muted" "audio playing")
-                           :title label
-                           :action (format nil "fetch('~a', {mode: 'no-cors'});"
-                                           (quri:render-uri
-                                            (lisp-url :buffer (buffer mode)
-                                                      :id (format nil "toggle-mute-~d" (id page))
-                                                      :callback (lambda () (toggle-tab-mute page)))))
-                           :attributes (list :type "button" :aria-label label)
-                           :raw (if muted-p *audio-muted-svg* *audio-playing-svg*))
-                          (user-interface:children li))))
-                li)))
+              (decorate-tab-row (funcall row page) page (buffer mode))))
       (nyxt/mode/buffer-listing::render-buffers mode))))
 
 (defmethod style :around ((panel nyxt/mode/buffer-listing:buffer-listing-panel))
@@ -620,15 +612,19 @@
     ul.list > li, ul.list > li > a, ul.list a span:first-of-type {
       height: var(--row-height);
     }
-    body ul.list a span:first-of-type { flex: 1; min-width: 0; font: inherit; text-overflow: clip; }
+    body #nyxt-panel-content ul.list a span.title { flex: 1; min-width: 0; font: inherit; text-overflow: clip; }
     body ul.list > li > a {
       display: flex; align-items: center; gap: 4px; overflow: hidden;
       padding: 0 var(--grip-width); user-select: none;
+      padding-left: calc(var(--grip-width) + var(--audio-width, 0px) + var(--icon-width, 0px));
     }
-    body ul.list > li:has(> button.audio) > a {
-      padding-left: calc(var(--grip-width) + 20px);
+    body ul.list > li:has(> button.audio) { --audio-width: 20px; }
+    body ul.list > li:has(> img) { --icon-width: 20px; }
+    ul.list > li > img {
+      position: absolute; top: calc((var(--row-height) - 16px) / 2);
+      left: calc(var(--grip-width) + var(--audio-width, 0px));
+      width: 16px; height: 16px; pointer-events: none;
     }
-    ul.list a img { width: 16px; height: 16px; flex: none; object-fit: contain; }
     #tab-resizer {
       position: fixed; inset: 0 0 0 auto; width: var(--grip-width); z-index: 2;
       cursor: col-resize; touch-action: none; user-select: none;
@@ -885,8 +881,8 @@
   (when (and (not (dead-buffer-p buffer))
              (remhash buffer *lazy-buffers*))
     (prog1 (ffi-buffer-initialize-foreign-object buffer)
-      (when (find-mode buffer 'nyxt/mode/no-sound:no-sound-mode)
-        (setf (ffi-buffer-sound-enabled-p buffer) nil)))))
+      (when (tab-muted-p buffer)
+        (enable-modes* 'nyxt/mode/no-sound:no-sound-mode buffer)))))
 
 ;; CEF's `ffi-buffer-initialize-foreign-object' loads the buffer URL on view creation.
 (defmethod ffi-buffer-initialize-foreign-object :around ((buffer web-buffer))
@@ -961,8 +957,7 @@
 (defmethod ffi-buffer-delete :after ((buffer web-buffer))
   (remhash buffer *lazy-buffers*)
   (bt:with-lock-held (*tab-audio-lock*)
-    (remhash buffer *tab-audio-frames*)
-    (remhash buffer *tab-muted*))
+    (remhash buffer *tab-audio-frames*))
   (when *browser*
     (let ((mute-key (format nil "toggle-mute-~d" (id buffer))))
       (dolist (window (window-list))
