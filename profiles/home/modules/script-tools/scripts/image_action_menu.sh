@@ -35,8 +35,8 @@ Save)
 	notify-send --app-name screenshot 'Image saved' "$destination"
 	;;
 Edit)
-	mkdir -p -- "$(xdg-user-dir PICTURES)/satty"
-	satty --filename "$image"
+	mkdir -p -- "$(xdg-user-dir PICTURES)/swappy"
+	swappy -f "$image"
 	;;
 Pin)
 	swayimg --viewer --appid=swayimg-pin "$image"

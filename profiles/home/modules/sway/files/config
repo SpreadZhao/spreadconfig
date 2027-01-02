@@ -47,7 +47,7 @@ input type:touchpad {
 for_window [app_id="dropdown-foot"] floating enable, resize set width 80 ppt height 75 ppt, move position center, move scratchpad, scratchpad show
 for_window [app_id="lick-foot"] floating enable, resize set width 75 ppt height 60 ppt, move position center
 for_window [app_id="swayimg-pin"] floating enable, sticky enable
-for_window [app_id="satty"] floating enable, resize set width 80 ppt height 80 ppt, move position center
+for_window [app_id="swappy"] floating enable, resize set width 80 ppt height 80 ppt, move position center
 for_window [shell=".*"] inhibit_idle fullscreen
 
 ### Key bindings
