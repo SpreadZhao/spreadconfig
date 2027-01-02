@@ -142,7 +142,7 @@ config_foot() {
     add-zsh-hook -Uz chpwd chpwd-osc7-pwd
 
     function preexec {
-        printf '\e]0;%s(foot)\e\\' "${(q)1}"
+        printf '\e]0;%s(foot)\e\\' "${2//[[:cntrl:]]/ }"
     }
 
 }
