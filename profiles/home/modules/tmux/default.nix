@@ -73,6 +73,7 @@
     secureSocket = false;
     plugins = [
       pkgs.tmuxPlugins.vim-tmux-navigator
+      pkgs.tmuxPlugins.tmux-fzf
       {
         plugin = pkgs.tmuxPlugins.prefix-highlight;
         extraConfig = ''
