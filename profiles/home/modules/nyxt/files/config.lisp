@@ -121,7 +121,8 @@
       nyxt/keyscheme:cua
       '("C-j" switch-buffer-next
         "C-k" switch-buffer-previous
-        "C-e" reorder-buffers)))))
+        "C-e" reorder-buffers
+        "C-s-d" delete-other-buffers)))))
 
 ;;; Renderer
 
